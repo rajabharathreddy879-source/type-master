@@ -20,6 +20,7 @@ A single-file typing fighter with a hand-printed boxing-bill look. Type the word
 - **Post-fight stamps** — earn up to three awards such as `TITAN DOWN`, `FLAWLESS`, `COUNTER ARTIST` and `COMBO CLUB`.
 - **Career record** — wins, words typed and best WPM are saved locally in the browser.
 - **Crowd** — a hand-printed audience behind the ropes reacts to hits, combos, supers and wins.
+- **Mobile keyboard** — on phones, tablets and narrow windows, a built-in QWERTY panel appears under the word slip (with Space and a Super key), so no physical keyboard is needed.
 
 ## Controls
 
@@ -30,6 +31,7 @@ A single-file typing fighter with a hand-printed boxing-bill look. Type the word
 | `Esc` | Pause / resume |
 | `1` / `2` | Pick a Corner Cut |
 | Ticket buttons | Home, mute, pause |
+| On-screen keys (mobile) | Tap letters, `Space`, and `Super`; use the ticket buttons to pause/home |
 
 ## Run locally
 

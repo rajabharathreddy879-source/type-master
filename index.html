@@ -1052,6 +1052,95 @@
     white-space:nowrap;
   }
 
+  /* ---------- on-screen keyboard (touch / narrow screens) ---------- */
+  #onscreen-kb{
+    display:none;
+    flex-direction:column;
+    gap:clamp(3px, .75cqw, 6px);
+    padding:clamp(5px, 1.1cqw, 9px) clamp(5px, 1.1cqw, 9px) clamp(6px, 1.2cqw, 10px);
+    border-top:3px solid var(--ink);
+    background-color:var(--paper-lo);
+    background-image:radial-gradient(rgba(23,20,16,.08) 1px, transparent 1.2px);
+    background-size:6px 6px;
+    touch-action:manipulation;
+  }
+
+  @media (pointer: coarse), (max-width: 640px){
+    #onscreen-kb{ display:flex; }
+  }
+
+  .kb-row{
+    display:flex;
+    justify-content:center;
+    gap:clamp(3px, .7cqw, 6px);
+  }
+
+  .kb-key{
+    flex:1 1 0;
+    max-width:clamp(34px, 8.6cqw, 46px);
+    min-height:clamp(30px, 7.5cqw, 40px);
+    padding:0;
+    display:grid;
+    place-items:center;
+    border:2px solid var(--ink);
+    border-radius:3px;
+    background:var(--paper-hi);
+    color:var(--ink);
+    font-family:var(--disp);
+    font-size:clamp(12px, 2.9cqw, 16px);
+    line-height:1;
+    box-shadow:2px 2px 0 var(--ink);
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+
+  .kb-key:active{
+    transform:translate(2px, 2px);
+    box-shadow:0 0 0 var(--ink);
+    background:var(--paper);
+  }
+
+  .kb-key:focus-visible{
+    outline:3px dashed var(--red);
+    outline-offset:2px;
+  }
+
+  .kb-key.alt{
+    flex:2 1 0;
+    max-width:none;
+    font-family:var(--mono);
+    font-size:clamp(8px, 1.9cqw, 11px);
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+
+  .kb-key.space{ flex:5 1 0; }
+
+  .kb-key.enter{
+    flex:2 1 0;
+    max-width:none;
+    font-family:var(--mono);
+    font-size:clamp(8px, 1.9cqw, 11px);
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+
+  .kb-key.enter.ready{
+    background:var(--red);
+    color:var(--paper-hi);
+    animation:timer-tick .55s steps(2) infinite;
+  }
+
+  @media (pointer: coarse){
+    #mute, #pause, #home{ width:38px; height:38px; }
+    .btn{ padding:11px 20px 9px; font-size:clamp(12px, 2.6cqw, 16px); }
+  }
+
   @media (max-width:640px){
     body{ padding:14px 10px 30px; }
     #game{ width:min(960px, calc(100vw - 20px)); box-shadow:5px 5px 0 var(--red), 0 0 0 1px var(--ink); }
@@ -1135,6 +1224,45 @@
   <div id="word-wrap">
     <div id="word"></div>
     <div id="word-hint">type the word to attack</div>
+  </div>
+
+  <div id="onscreen-kb" role="group" aria-label="On-screen keyboard">
+    <div class="kb-row">
+      <button type="button" class="kb-key" data-key="q">Q</button>
+      <button type="button" class="kb-key" data-key="w">W</button>
+      <button type="button" class="kb-key" data-key="e">E</button>
+      <button type="button" class="kb-key" data-key="r">R</button>
+      <button type="button" class="kb-key" data-key="t">T</button>
+      <button type="button" class="kb-key" data-key="y">Y</button>
+      <button type="button" class="kb-key" data-key="u">U</button>
+      <button type="button" class="kb-key" data-key="i">I</button>
+      <button type="button" class="kb-key" data-key="o">O</button>
+      <button type="button" class="kb-key" data-key="p">P</button>
+    </div>
+    <div class="kb-row">
+      <button type="button" class="kb-key" data-key="a">A</button>
+      <button type="button" class="kb-key" data-key="s">S</button>
+      <button type="button" class="kb-key" data-key="d">D</button>
+      <button type="button" class="kb-key" data-key="f">F</button>
+      <button type="button" class="kb-key" data-key="g">G</button>
+      <button type="button" class="kb-key" data-key="h">H</button>
+      <button type="button" class="kb-key" data-key="j">J</button>
+      <button type="button" class="kb-key" data-key="k">K</button>
+      <button type="button" class="kb-key" data-key="l">L</button>
+    </div>
+    <div class="kb-row">
+      <button type="button" class="kb-key" data-key="z">Z</button>
+      <button type="button" class="kb-key" data-key="x">X</button>
+      <button type="button" class="kb-key" data-key="c">C</button>
+      <button type="button" class="kb-key" data-key="v">V</button>
+      <button type="button" class="kb-key" data-key="b">B</button>
+      <button type="button" class="kb-key" data-key="n">N</button>
+      <button type="button" class="kb-key" data-key="m">M</button>
+    </div>
+    <div class="kb-row">
+      <button type="button" class="kb-key alt space" data-key=" ">Space</button>
+      <button type="button" class="kb-key alt enter" id="kb-enter" data-key="enter" aria-label="Super attack">Super</button>
+    </div>
   </div>
 
   <div id="start-screen" class="overlay">
@@ -1383,6 +1511,8 @@
   const superWrap = document.getElementById('super-wrap');
   const superFill = document.getElementById('super-fill');
   const superLabel = document.getElementById('super-label');
+  const onscreenKb = document.getElementById('onscreen-kb');
+  const kbEnter = document.getElementById('kb-enter');
   const startBtn = document.getElementById('start-btn');
   const startEndlessBtn = document.getElementById('start-endless-btn');
   const startBossBtn = document.getElementById('start-boss-btn');
@@ -1506,6 +1636,7 @@
     superFill.style.width = Math.min(100, G.meter) + '%';
     const ready = G.meter >= 100;
     superWrap.classList.toggle('ready', ready);
+    if (kbEnter) kbEnter.classList.toggle('ready', ready);
     superLabel.textContent = ready ? 'ENTER' : 'SUPER';
   }
 
@@ -2622,6 +2753,26 @@
     e.preventDefault();
     if (e.repeat || G.freeze > 0) return;
     typeChar(ch);
+  });
+
+  function pressOnscreenKey(key) {
+    if (key === 'enter') {
+      if (G.running && !G.paused) superAttack();
+      return;
+    }
+    if (!G.running || G.paused || G.freeze > 0) return;
+    if (key === ' ') {
+      if (G.word[G.typed] === ' ') typeChar(' ');
+      return;
+    }
+    if (/^[a-z]$/.test(key)) typeChar(key);
+  }
+
+  onscreenKb.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-key]');
+    if (!btn) return;
+    e.preventDefault();
+    pressOnscreenKey(btn.dataset.key);
   });
 
   startBtn.addEventListener('click', () => startGame('classic'));
