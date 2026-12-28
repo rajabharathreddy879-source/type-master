@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TYPE MASTER — Direction A: Fight Card</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --paper: #f2e7d3;
+    --paper-hi: #fbf4e4;
+    --paper-lo: #e3d3b6;
+    --ink: #171410;
+    --ink-2: #4c4335;
+    --ink-3: #7c6f5b;
+    --red: #c63d26;
+    --red-deep: #9c2b18;
+    --blue: #1f5d85;
+    --blue-deep: #154260;
+    --disp: Impact, "Arial Black", "Haettenschweiler", "Franklin Gothic Heavy", sans-serif;
+    --mono: "Courier New", Courier, monospace;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+
+  html, body { min-height: 100%; }
+
+  body {
+    margin: 0;
+    padding: 22px 20px 40px;
+    color: var(--ink);
+    font-family: var(--serif);
+    background-color: #cdbb98;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(23, 20, 16, .035) 0 1px, transparent 1px 4px),
+      radial-gradient(circle at 18% -10%, #eadcc2 0%, transparent 55%),
+      radial-gradient(circle at 88% 110%, #bfa985 0%, transparent 60%);
+  }
+
+  button { font: inherit; }
+  :focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
+
+  /* ---------- demo strip ---------- */
+  .demo-bar {
+    max-width: 1000px;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .demo-id { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .stamp {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--red);
+    border: 2px solid var(--red);
+    padding: 3px 8px 2px;
+    transform: rotate(-1.5deg);
+  }
+  .demo-id strong {
+    font-family: var(--disp);
+    font-size: 21px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+  }
+  .demo-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+  .tabs { display: flex; gap: 0; }
+  .tab {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--paper-lo);
+    border: 2px solid var(--ink);
+    border-right-width: 0;
+    padding: 7px 13px 6px;
+    cursor: pointer;
+  }
+  .tab:first-child { border-radius: 3px 0 0 3px; }
+  .tab:last-child { border-right-width: 2px; border-radius: 0 3px 3px 0; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper-hi); }
+
+  /* ---------- frame ---------- */
+  .frame {
+    position: relative;
+    container-type: inline-size;
+    max-width: 1000px;
+    margin: 0 auto;
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    box-shadow: 8px 8px 0 var(--red), 0 0 0 1px var(--ink);
+  }
+
+  .stage-wrap {
+    position: relative;
+    aspect-ratio: 960 / 460;
+    overflow: hidden;
+    background: #efe2c9;
+    border-bottom: 3px solid var(--ink);
+  }
+  .ring-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .frame:not([data-view="fight"]) .hud,
+  .frame:not([data-view="fight"]) .combo-wrap,
+  .frame:not([data-view="fight"]) .controls,
+  .frame:not([data-view="fight"]) .perf { display: none; }
+
+  /* ---------- HUD aka the tale of the tape ---------- */
+  .hud {
+    position: absolute;
+    inset: 14px 20px auto;
+    z-index: 3;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    pointer-events: none;
+  }
+  .side { flex: 1; min-width: 0; }
+  .side.enemy .label { flex-direction: row-reverse; }
+  .label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .label .name { background: var(--paper-hi); padding: 1px 5px; border: 1.5px solid var(--ink); }
+  .side.player .label .name { color: var(--blue-deep); }
+  .side.enemy .label .name { color: var(--red-deep); }
+  .label .hpnum { color: var(--ink-2); letter-spacing: .04em; }
+
+  .bar {
+    position: relative;
+    height: 13px;
+    border: 2px solid var(--ink);
+    border-radius: 2px;
+    background: var(--paper-hi);
+    overflow: hidden;
+  }
+  .side.enemy .bar { transform: scaleX(-1); }
+  .fill { height: 100%; width: 100%; }
+  .side.player .fill {
+    background-color: var(--blue);
+    background-image: repeating-linear-gradient(90deg, rgba(23, 20, 16, .45) 0 1px, transparent 1px 12px);
+  }
+  .side.enemy .fill {
+    background-color: var(--red);
+    background-image: repeating-linear-gradient(90deg, rgba(23, 20, 16, .45) 0 1px, transparent 1px 12px);
+  }
+
+  .pips { display: flex; gap: 5px; margin-top: 6px; }
+  .side.enemy .pips { justify-content: flex-end; }
+  .pip {
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper-hi);
+    transform: rotate(-3deg);
+  }
+  .pip:nth-child(2) { transform: rotate(2.5deg); }
+  .side.player .pip.on { background: var(--blue); }
+  .side.enemy .pip.on { background: var(--red); }
+
+  .super-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 7px;
+  }
+  .super-bar {
+    flex: 1;
+    height: 6px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper-hi);
+    overflow: hidden;
+  }
+  .super-fill { height: 100%; width: 78%; background: var(--ink); }
+  .super-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    color: var(--ink-2);
+  }
+  .super-wrap.ready .super-fill { background: var(--red); }
+  .super-wrap.ready .super-label {
+    color: var(--paper-hi);
+    background: var(--red);
+    padding: 1px 4px;
+    border: 1px solid var(--ink);
+  }
+
+  .center-tag {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 84px;
+  }
+  .timer {
+    font-family: var(--disp);
+    font-size: 27px;
+    line-height: 1;
+    letter-spacing: .04em;
+    color: var(--ink);
+    background: var(--paper-hi);
+    border: 2px solid var(--ink);
+    padding: 3px 13px 1px;
+    transform: rotate(-1.5deg);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .time-bar { width: 86px; height: 4px; border: 1px solid var(--ink); background: var(--paper-hi); }
+  .time-fill { height: 100%; width: 78%; background: var(--red); }
+  .round-label {
+    margin-top: 1px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .2em;
+    color: var(--ink-2);
+  }
+
+  /* ---------- combo stamp ---------- */
+  .combo-wrap {
+    position: absolute;
+    left: 18px;
+    bottom: 14px;
+    z-index: 4;
+    pointer-events: none;
+    transform-origin: left bottom;
+  }
+  .combo {
+    display: inline-block;
+    font-family: var(--disp);
+    font-size: 38px;
+    line-height: .9;
+    color: var(--red);
+    border: 3px double var(--red);
+    padding: 2px 12px 1px 9px;
+    transform: rotate(-4deg);
+    background: rgba(251, 244, 228, .55);
+  }
+  .combo-sub {
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .combo-meter { width: 132px; height: 5px; margin-top: 5px; border: 1.5px solid var(--ink); background: var(--paper-hi); overflow: hidden; }
+  .combo-meter-fill { height: 100%; width: 58%; background: var(--red); }
+
+  .combo-flash {
+    position: absolute;
+    left: 22px;
+    bottom: 104px;
+    z-index: 4;
+    font-family: var(--disp);
+    font-size: 22px;
+    letter-spacing: .05em;
+    color: var(--blue-deep);
+    background: var(--paper-hi);
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--blue);
+    padding: 3px 11px 1px;
+    transform: rotate(-2deg);
+    pointer-events: none;
+  }
+
+  /* ---------- ticket controls ---------- */
+  .controls {
+    position: absolute;
+    right: 18px;
+    bottom: 14px;
+    z-index: 4;
+    display: flex;
+    gap: 8px;
+  }
+  .ticket-btn {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    background: var(--paper-hi);
+    color: var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .ticket-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+  .ticket-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .ticket-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .perf {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 3;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    color: var(--ink-2);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .banner {
+    position: absolute;
+    top: 46%;
+    left: 50%;
+    z-index: 5;
+    transform: translate(-50%, -50%) rotate(-4deg);
+    font-family: var(--disp);
+    font-size: 64px;
+    letter-spacing: .04em;
+    color: var(--red);
+    border: 5px double var(--red);
+    padding: 5px 28px 1px;
+    background: rgba(251, 244, 228, .72);
+    pointer-events: none;
+  }
+
+  /* ---------- word slip ---------- */
+  .word-wrap {
+    position: relative;
+    padding: 14px 22px 16px;
+    background-color: var(--paper);
+    background-image: radial-gradient(rgba(23, 20, 16, .07) 1px, transparent 1.2px);
+    background-size: 6px 6px;
+  }
+  .word-wrap::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 28px;
+    width: 92px;
+    height: 19px;
+    background: rgba(214, 198, 163, .82);
+    border-left: 1px dashed rgba(23, 20, 16, .22);
+    border-right: 1px dashed rgba(23, 20, 16, .22);
+    transform: rotate(-2.5deg);
+    box-shadow: 0 1px 0 rgba(23, 20, 16, .12);
+  }
+  .word {
+    min-height: 1.2em;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: clamp(21px, 4.2cqw, 40px);
+    font-weight: 700;
+    letter-spacing: .14em;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .word span { transition: color .1s ease; }
+  .word span.done { color: var(--blue-deep); }
+  .word span.current { color: var(--ink); border-bottom: 4px solid var(--red); padding-bottom: 1px; }
+  .word span.todo { color: rgba(23, 20, 16, .28); }
+  .word.sentence { white-space: normal; max-width: 780px; margin: 0 auto; font-size: clamp(15px, 2.8cqw, 26px); letter-spacing: .07em; }
+  .word-hint {
+    margin-top: 6px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: clamp(8px, 1.05cqw, 10px);
+    font-weight: 700;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: clamp(12px, 3cqw, 26px);
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(rgba(23, 20, 16, .11) 1px, transparent 1.25px),
+      linear-gradient(180deg, var(--paper-hi), var(--paper-lo));
+    background-size: 7px 7px, 100% 100%;
+    box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 6px var(--ink);
+  }
+  .frame[data-view="card"] .card-screen { display: flex; }
+  .frame[data-view="result"] .result-screen { display: flex; }
+
+  .poster-seal {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    width: clamp(42px, 7.5cqw, 78px);
+    transform: rotate(6deg);
+  }
+  .poster-tape {
+    position: absolute;
+    top: 10px;
+    left: 22px;
+    width: clamp(54px, 10cqw, 100px);
+    height: clamp(14px, 2.4cqw, 22px);
+    background: rgba(214, 198, 163, .85);
+    transform: rotate(-4deg);
+  }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: clamp(8px, 1.15cqw, 11px);
+    font-weight: 700;
+    letter-spacing: .32em;
+    text-transform: uppercase;
+    color: var(--red-deep);
+  }
+  .poster-title {
+    margin: clamp(2px, .5cqw, 6px) 0 clamp(2px, .6cqw, 6px);
+    font-family: var(--disp);
+    font-weight: 400;
+    text-transform: uppercase;
+  }
+  .poster-title .pt-top {
+    display: block;
+    font-size: clamp(24px, 5.4cqw, 54px);
+    line-height: .82;
+    letter-spacing: .02em;
+    color: var(--ink);
+  }
+  .poster-title .pt-bot {
+    display: block;
+    font-size: clamp(34px, 10.2cqw, 102px);
+    line-height: .82;
+    letter-spacing: .005em;
+    color: var(--red);
+    text-shadow: 5px 5px 0 var(--ink);
+    transform: translateX(2px);
+  }
+  .sub {
+    margin: clamp(2px, .6cqw, 6px) 0 0;
+    max-width: 46ch;
+    font-size: clamp(10px, 1.5cqw, 14px);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .mode-row {
+    display: flex;
+    gap: clamp(8px, 1.4cqw, 14px);
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: clamp(4px, 1cqw, 10px);
+  }
+  .btn {
+    font-family: var(--disp);
+    font-size: clamp(11px, 1.7cqw, 16px);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    padding: clamp(7px, 1.15cqw, 11px) clamp(15px, 2.6cqw, 26px) clamp(6px, 1cqw, 9px);
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    background: var(--blue);
+    color: var(--paper-hi);
+    box-shadow: 4px 4px 0 var(--ink);
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  .btn.alt { background: var(--red); }
+  .btn.boss { background: var(--ink); color: var(--paper-hi); }
+  .btn.ghost { background: var(--paper-hi); color: var(--ink); }
+
+  .tiny {
+    margin: clamp(2px, .6cqw, 6px) 0 0;
+    font-family: var(--mono);
+    font-size: clamp(7px, 1cqw, 9px);
+    font-weight: 700;
+    letter-spacing: .07em;
+    color: var(--ink-3);
+    max-width: 82ch;
+  }
+  .best-line {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: clamp(7px, .95cqw, 9px);
+    font-weight: 700;
+    letter-spacing: .14em;
+    color: var(--ink-3);
+  }
+
+  /* ---------- result card ---------- */
+  .result-screen {
+    background-color: rgba(242, 231, 211, .95);
+    background-image:
+      radial-gradient(rgba(23, 20, 16, .1) 1px, transparent 1.25px),
+      linear-gradient(180deg, var(--paper-hi), var(--paper-lo));
+    background-size: 7px 7px, 100% 100%;
+  }
+  .result-title {
+    margin: clamp(1px, .4cqw, 4px) 0;
+    font-family: var(--disp);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: clamp(28px, 6.8cqw, 62px);
+    line-height: .85;
+    color: var(--ink);
+    text-shadow: 4px 4px 0 var(--red);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: clamp(4px, .9cqw, 9px) clamp(12px, 2.6cqw, 28px);
+    margin: clamp(4px, 1cqw, 8px) 0;
+    padding: clamp(4px, 1cqw, 8px) clamp(8px, 2cqw, 18px);
+    border-top: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    background: rgba(251, 244, 228, .5);
+  }
+  .stat { text-align: center; }
+  .stat b {
+    display: block;
+    font-family: var(--disp);
+    font-weight: 400;
+    font-size: clamp(17px, 3cqw, 28px);
+    line-height: 1;
+    color: var(--ink);
+  }
+  .stat span {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--mono);
+    font-size: clamp(7px, .95cqw, 9px);
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .badges { display: flex; align-items: center; gap: clamp(8px, 1.6cqw, 14px); margin: 0 0 clamp(2px, .6cqw, 6px); }
+  .grade {
+    display: grid;
+    place-items: center;
+    width: clamp(34px, 5.2cqw, 52px);
+    height: clamp(34px, 5.2cqw, 52px);
+    border-radius: 50%;
+    border: 3px double var(--red);
+    color: var(--red);
+    font-family: var(--disp);
+    font-size: clamp(17px, 2.8cqw, 26px);
+    transform: rotate(-8deg);
+    background: rgba(251, 244, 228, .65);
+  }
+  .best-tag {
+    font-family: var(--mono);
+    font-size: clamp(8px, 1.05cqw, 10px);
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--red-deep);
+    border-bottom: 2px solid var(--red);
+    padding-bottom: 2px;
+    transform: rotate(-2deg);
+  }
+  .result-actions { display: flex; gap: clamp(8px, 1.4cqw, 14px); flex-wrap: wrap; justify-content: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (max-width: 640px) {
+    body { padding: 14px 10px 30px; }
+    .poster-seal { display: none; }
+    .stats { grid-template-columns: repeat(2, auto); }
+    .combo-flash { display: none; }
+    .word-wrap::before { display: none; }
+    .hud { gap: 8px; inset: 8px 10px auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="demo-bar">
+  <div class="demo-id">
+    <span class="stamp">Direction A</span>
+    <strong>Fight Card</strong>
+    <span class="demo-line">hand-printed boxing bill · paper, ink &amp; two spot colours</span>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Preview state">
+    <button class="tab" data-go="card" role="tab" aria-selected="true">Lobby</button>
+    <button class="tab" data-go="fight" role="tab" aria-selected="false">In the ring</button>
+    <button class="tab" data-go="result" role="tab" aria-selected="false">Verdict</button>
+  </div>
+</header>
+
+<main class="frame" data-view="card">
+
+  <div class="stage-wrap">
+    <svg class="ring-art" viewBox="0 0 960 460" role="img" aria-label="Two ink-drawn stick fighters in a boxing ring">
+      <defs>
+        <pattern id="halftone" width="7" height="7" patternUnits="userSpaceOnUse">
+          <circle cx="1.6" cy="1.6" r="1.15" fill="#171410" opacity=".16"/>
+        </pattern>
+        <pattern id="halftone-red" width="6" height="6" patternUnits="userSpaceOnUse">
+          <circle cx="1.4" cy="1.4" r="1.2" fill="#c63d26" opacity=".4"/>
+        </pattern>
+        <g id="stick-paths">
+          <path d="M0 -62 L-22 0 M0 -62 L26 0"/>
+          <path d="M0 -114 L0 -62"/>
+          <circle cx="0" cy="-144" r="21"/>
+          <path d="M0 -108 L-22 -68"/>
+          <path d="M0 -108 L42 -86 L104 -108"/>
+        </g>
+      </defs>
+
+      <rect width="960" height="460" fill="#efe2c9"/>
+      <rect width="960" height="460" fill="url(#halftone)"/>
+      <circle cx="486" cy="200" r="168" fill="url(#halftone-red)" opacity=".55"/>
+
+      <!-- ring -->
+      <g fill="none" stroke="#171410" stroke-linecap="round">
+        <line x1="68" y1="126" x2="68" y2="392" stroke-width="10"/>
+        <line x1="892" y1="126" x2="892" y2="392" stroke-width="10"/>
+        <path d="M68 182 Q480 200 892 182" stroke-width="5"/>
+        <path d="M68 228 Q480 244 892 228" stroke-width="5"/>
+        <path d="M68 274 Q480 288 892 274" stroke-width="5"/>
+      </g>
+      <rect x="58" y="152" width="23" height="46" rx="2" fill="#1f5d85" stroke="#171410" stroke-width="2"/>
+      <rect x="879" y="152" width="23" height="46" rx="2" fill="#c63d26" stroke="#171410" stroke-width="2"/>
+
+      <!-- floor -->
+      <g stroke="#171410" fill="none">
+        <line x1="0" y1="392" x2="960" y2="392" stroke-width="4"/>
+        <g stroke-width="1.5" opacity=".2">
+          <line x1="480" y1="392" x2="-20" y2="460"/>
+          <line x1="480" y1="392" x2="140" y2="460"/>
+          <line x1="480" y1="392" x2="300" y2="460"/>
+          <line x1="480" y1="392" x2="480" y2="460"/>
+          <line x1="480" y1="392" x2="660" y2="460"/>
+          <line x1="480" y1="392" x2="820" y2="460"/>
+          <line x1="480" y1="392" x2="980" y2="460"/>
+        </g>
+        <line x1="0" y1="418" x2="960" y2="418" stroke-width="1.5" opacity=".18"/>
+        <line x1="0" y1="440" x2="960" y2="440" stroke-width="1.5" opacity=".14"/>
+      </g>
+
+      <!-- shadows -->
+      <ellipse cx="380" cy="397" rx="58" ry="10" fill="#171410" opacity=".18"/>
+      <ellipse cx="592" cy="397" rx="58" ry="10" fill="#171410" opacity=".18"/>
+
+      <!-- player: blue corner -->
+      <g transform="translate(380,392)">
+        <use href="#stick-paths" transform="translate(4,4)" fill="none" stroke="#171410" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
+        <use href="#stick-paths" fill="none" stroke="#1f5d85" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="104" cy="-108" r="10" fill="#1f5d85" stroke="#171410" stroke-width="2"/>
+      </g>
+
+      <!-- enemy: red corner -->
+      <g transform="translate(600,392) scale(-1,1)">
+        <use href="#stick-paths" transform="translate(4,4)" fill="none" stroke="#171410" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
+        <use href="#stick-paths" fill="none" stroke="#c63d26" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="104" cy="-108" r="10" fill="#c63d26" stroke="#171410" stroke-width="2"/>
+      </g>
+
+      <!-- hit burst -->
+      <g transform="translate(492 236) rotate(8)">
+        <path d="M0 -40 L11 -11 L38 -24 L25 2 L40 10 L14 13 L22 38 L2 22 L-8 42 L-13 19 L-38 24 L-23 5 L-40 -8 L-15 -12 Z" fill="#c63d26" stroke="#171410" stroke-width="2" opacity=".9"/>
+      </g>
+      <g transform="translate(520 178) rotate(4)">
+        <text font-family="Impact, Arial Black, sans-serif" font-size="34" fill="#171410" opacity=".28">-24</text>
+        <text font-family="Impact, Arial Black, sans-serif" font-size="34" fill="#c63d26">-24</text>
+      </g>
+
+      <!-- ghost watermark -->
+      <text x="810" y="446" font-family="Georgia, serif" font-style="italic" font-size="15" fill="#171410" opacity=".3" text-anchor="end">type master · stick slugger</text>
+    </svg>
+
+    <div class="hud" aria-hidden="true">
+      <div class="side player">
+        <div class="label"><span class="name">YOU</span><span class="hpnum">86</span></div>
+        <div class="bar"><div class="fill" style="width:86%"></div></div>
+        <div class="pips"><span class="pip on"></span><span class="pip"></span></div>
+        <div class="super-wrap ready">
+          <div class="super-bar"><div class="super-fill"></div></div>
+          <span class="super-label">ENTER</span>
+        </div>
+      </div>
+      <div class="center-tag">
+        <div class="timer">47</div>
+        <div class="time-bar"><div class="time-fill"></div></div>
+        <div class="round-label">ROUND 2</div>
+      </div>
+      <div class="side enemy">
+        <div class="label"><span class="name">BRUISER</span><span class="hpnum">62</span></div>
+        <div class="bar"><div class="fill" style="width:62%"></div></div>
+        <div class="pips"><span class="pip on"></span><span class="pip"></span></div>
+      </div>
+    </div>
+
+    <div class="combo-wrap" aria-hidden="true">
+      <div class="combo">x7</div>
+      <div class="combo-sub">combo · 2.05× dmg</div>
+      <div class="combo-meter"><div class="combo-meter-fill"></div></div>
+    </div>
+    <div class="combo-flash" aria-hidden="true">GREAT!</div>
+
+    <div class="controls">
+      <button class="ticket-btn" id="home" title="Home" aria-label="Home">
+        <svg viewBox="0 0 24 24"><path d="M3 11.5 12 3l9 8.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg>
+      </button>
+      <button class="ticket-btn" id="mute" title="Toggle sound" aria-label="Toggle sound">
+        <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9.5c1.4 1.3 1.4 3.7 0 5"/><path d="M18.7 7c2.8 2.6 2.8 7.4 0 10"/></svg>
+      </button>
+      <button class="ticket-btn" id="pause" title="Pause (Esc)" aria-label="Pause">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+      </button>
+    </div>
+
+    <div class="perf" aria-hidden="true">58 WPM · 97%</div>
+  </div>
+
+  <div class="word-wrap">
+    <div class="word" id="demo-word" aria-live="polite"></div>
+    <div class="word-hint">type the word to attack</div>
+  </div>
+
+  <!-- ---------- LOBBY: fight bill ---------- -->
+  <section class="overlay card-screen" data-state="card">
+    <span class="poster-tape" aria-hidden="true"></span>
+    <svg class="poster-seal" viewBox="0 0 90 90" aria-hidden="true">
+      <circle cx="45" cy="45" r="41" fill="none" stroke="#c63d26" stroke-width="3"/>
+      <circle cx="45" cy="45" r="35" fill="none" stroke="#c63d26" stroke-width="1.5"/>
+      <text x="45" y="43" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="35" fill="#171410">TM</text>
+      <text x="45" y="62" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">STICK</text>
+      <text x="45" y="72" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">SLUGGER</text>
+    </svg>
+    <div class="kicker">A typing fighter · fight night</div>
+    <h1 class="poster-title">
+      <span class="pt-top">TYPE</span>
+      <span class="pt-bot">MASTER</span>
+    </h1>
+    <p class="sub">Type to fight. Finish the word to land a hit, build combos, and don't get knocked out.</p>
+    <div class="mode-row">
+      <button class="btn" data-go="fight">Classic</button>
+      <button class="btn alt" data-go="fight">Endless</button>
+      <button class="btn boss" data-go="fight">Boss</button>
+    </div>
+    <p class="tiny">classic is best of 3 · endless keeps your health between waves · boss hits different</p>
+    <p class="best-line">BEST · classic 0 · endless 0 · boss 0</p>
+  </section>
+
+  <!-- ---------- VERDICT: decision sheet ---------- -->
+  <section class="overlay result-screen" data-state="result">
+    <div class="kicker">Match won</div>
+    <h1 class="result-title">YOU WIN</h1>
+    <div class="stats">
+      <div class="stat"><b>2 - 0</b><span>Rounds</span></div>
+      <div class="stat"><b>11</b><span>Best combo</span></div>
+      <div class="stat"><b>8</b><span>Words</span></div>
+      <div class="stat"><b>96%</b><span>Accuracy</span></div>
+    </div>
+    <div class="badges">
+      <span class="grade">A</span>
+      <span class="best-tag">NEW BEST!</span>
+    </div>
+    <div class="result-actions">
+      <button class="btn" data-go="fight">Rematch</button>
+      <button class="btn ghost" data-go="card">Change mode</button>
+    </div>
+    <p class="tiny">press <kbd>Enter</kbd> to go again</p>
+  </section>
+
+</main>
+
+<script>
+  (() => {
+    const frame = document.querySelector('.frame');
+    const wordEl = document.getElementById('demo-word');
+    const hints = { card: 'type the word to attack', fight: 'type the word to attack', result: 'type the word to attack' };
+
+    function renderWord(text, typed) {
+      wordEl.textContent = '';
+      for (let i = 0; i < text.length; i++) {
+        const s = document.createElement('span');
+        s.textContent = text[i] === ' ' ? '\u00a0' : text[i];
+        s.className = i < typed ? 'done' : i === typed ? 'current' : 'todo';
+        wordEl.appendChild(s);
+      }
+    }
+
+    function setView(view) {
+      frame.dataset.view = view;
+      if (view === 'card') renderWord('ready', 0);
+      else if (view === 'fight') renderWord('counterpunch', 6);
+      else renderWord('counterpunch', 12);
+      document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.go === view)));
+      document.querySelector('.word-hint').textContent = hints[view];
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-go]');
+      if (!btn) return;
+      setView(btn.dataset.go);
+    });
+
+    setView('card');
+  })();
+</script>
+</body>
+</html>

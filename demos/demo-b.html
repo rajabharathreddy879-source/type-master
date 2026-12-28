@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TYPE MASTER — Direction B: Chalk Talk</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --slate: #14211c;
+    --slate-hi: #1b2c26;
+    --slate-lo: #0c1613;
+    --chalk: #efe9d8;
+    --chalk-dim: #a8b2a8;
+    --yellow: #f2cf5e;
+    --red: #e86a57;
+    --blue: #9dc9e0;
+    --green: #a9d690;
+    --paper: #efe6d2;
+    --pencil: #2c3a34;
+    --wood: #7d5c3a;
+    --wood-hi: #95704a;
+    --wood-lo: #4c3622;
+    --mono: "Courier New", Courier, monospace;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+
+  html, body { min-height: 100%; }
+
+  body {
+    margin: 0;
+    padding: 22px 20px 40px;
+    color: var(--chalk);
+    font-family: var(--serif);
+    background-color: #241d16;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, .22) 0 2px, transparent 2px 46px),
+      radial-gradient(ellipse at 50% 0%, #3a3026 0%, #1c1711 70%);
+  }
+
+  button { font: inherit; }
+  :focus-visible { outline: 3px dashed var(--yellow); outline-offset: 3px; }
+
+  /* ---------- demo strip ---------- */
+  .demo-bar {
+    max-width: 1000px;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .demo-id { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .stamp {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--yellow);
+    border: 2px dashed rgba(242, 207, 94, .8);
+    padding: 3px 8px 2px;
+    transform: rotate(-1.5deg);
+  }
+  .demo-id strong {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: 21px;
+    letter-spacing: .02em;
+    color: var(--chalk);
+  }
+  .demo-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--chalk-dim);
+  }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chalk);
+    background: transparent;
+    border: 2px solid rgba(239, 233, 216, .5);
+    border-radius: 3px;
+    padding: 7px 13px 6px;
+    cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--yellow); border-color: var(--yellow); color: var(--slate); }
+
+  /* ---------- wood-framed chalkboard ---------- */
+  .frame {
+    position: relative;
+    container-type: inline-size;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 13px;
+    border-radius: 7px;
+    background-color: var(--wood);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 7px),
+      linear-gradient(180deg, var(--wood-hi), var(--wood) 45%, #6c4e31);
+    box-shadow:
+      0 24px 46px rgba(0, 0, 0, .5),
+      inset 0 0 0 2px var(--wood-lo),
+      inset 0 2px 0 rgba(255, 255, 255, .12);
+  }
+
+  .stage-wrap {
+    position: relative;
+    aspect-ratio: 960 / 460;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--slate);
+    background-image:
+      radial-gradient(rgba(239, 233, 216, .07) 1px, transparent 1.4px),
+      radial-gradient(ellipse at 50% 35%, rgba(239, 233, 216, .07) 0%, transparent 62%),
+      linear-gradient(180deg, var(--slate-hi), var(--slate-lo));
+    background-size: 5px 5px, 100% 100%, 100% 100%;
+    box-shadow: inset 0 0 0 1px rgba(239, 233, 216, .18), inset 0 0 60px rgba(0, 0, 0, .35);
+  }
+  .ring-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .frame:not([data-view="fight"]) .hud,
+  .frame:not([data-view="fight"]) .combo-wrap,
+  .frame:not([data-view="fight"]) .controls,
+  .frame:not([data-view="fight"]) .perf { display: none; }
+
+  /* ---------- HUD: the chalkboard scoreboard ---------- */
+  .hud {
+    position: absolute;
+    inset: 15px 22px auto;
+    z-index: 3;
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    pointer-events: none;
+  }
+  .side { flex: 1; min-width: 0; }
+  .side.enemy .label { flex-direction: row-reverse; }
+  .label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--chalk);
+  }
+  .side.player .label .name { color: var(--yellow); }
+  .side.enemy .label .name { color: var(--red); }
+  .label .hpnum { color: var(--chalk-dim); letter-spacing: .04em; }
+
+  .bar {
+    height: 12px;
+    border: 2px solid rgba(239, 233, 216, .62);
+    border-radius: 3px;
+    background: rgba(239, 233, 216, .07);
+    overflow: hidden;
+  }
+  .side.enemy .bar { transform: scaleX(-1); }
+  .fill { height: 100%; width: 100%; }
+  .side.player .fill { background: var(--yellow); opacity: .88; }
+  .side.enemy .fill { background: var(--red); opacity: .88; }
+
+  .pips { display: flex; gap: 6px; margin-top: 7px; padding-left: 2px; }
+  .side.enemy .pips { justify-content: flex-end; padding: 0 2px 0 0; }
+  .pip {
+    width: 3px;
+    height: 14px;
+    border-radius: 1px;
+    background: rgba(239, 233, 216, .2);
+    transform: rotate(-6deg);
+  }
+  .pip:nth-child(2) { transform: rotate(3deg); }
+  .side.player .pip.on { background: var(--yellow); }
+  .side.enemy .pip.on { background: var(--red); }
+
+  .super-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .super-bar { flex: 1; height: 5px; border: 1.5px solid rgba(239, 233, 216, .45); background: rgba(239, 233, 216, .06); }
+  .super-fill { height: 100%; width: 78%; background: var(--yellow); opacity: .85; }
+  .super-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    color: var(--chalk-dim);
+  }
+  .super-wrap.ready .super-fill { background: var(--red); opacity: 1; }
+  .super-wrap.ready .super-label { color: var(--yellow); }
+
+  .center-tag {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-width: 84px;
+  }
+  .timer {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: .02em;
+    color: var(--chalk);
+    border: 2px solid rgba(239, 233, 216, .6);
+    border-radius: 4px;
+    padding: 3px 12px 1px;
+    transform: rotate(-1.4deg);
+    text-shadow: 1px 1px 0 rgba(239, 233, 216, .22);
+  }
+  .time-bar { width: 86px; height: 4px; background: rgba(239, 233, 216, .16); }
+  .time-fill { height: 100%; width: 78%; background: var(--yellow); opacity: .85; }
+  .round-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .2em;
+    color: var(--chalk-dim);
+  }
+
+  /* ---------- combo ---------- */
+  .combo-wrap {
+    position: absolute;
+    left: 20px;
+    bottom: 16px;
+    z-index: 4;
+    pointer-events: none;
+    transform-origin: left bottom;
+  }
+  .combo {
+    display: inline-block;
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: 34px;
+    line-height: .9;
+    color: var(--yellow);
+    transform: rotate(-3deg);
+    border-bottom: 4px solid rgba(242, 207, 94, .55);
+    padding: 0 9px 1px 4px;
+    text-shadow: 2px 1px 0 rgba(239, 233, 216, .14);
+  }
+  .combo-sub {
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+  }
+  .combo-meter { width: 132px; height: 4px; margin-top: 5px; background: rgba(239, 233, 216, .16); }
+  .combo-meter-fill { height: 100%; width: 58%; background: var(--yellow); opacity: .85; }
+
+  .combo-flash {
+    position: absolute;
+    left: 24px;
+    bottom: 108px;
+    z-index: 4;
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: 21px;
+    letter-spacing: .04em;
+    color: var(--chalk);
+    transform: rotate(-2.5deg);
+    border-bottom: 3px solid rgba(232, 106, 87, .75);
+    padding-bottom: 1px;
+    pointer-events: none;
+  }
+
+  /* ---------- controls ---------- */
+  .controls {
+    position: absolute;
+    right: 20px;
+    bottom: 16px;
+    z-index: 4;
+    display: flex;
+    gap: 8px;
+  }
+  .chalk-btn {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 2px solid rgba(239, 233, 216, .62);
+    border-radius: 4px;
+    background: rgba(20, 33, 28, .55);
+    color: var(--chalk);
+    cursor: pointer;
+    transition: background .12s ease, border-color .12s ease, transform .12s ease;
+  }
+  .chalk-btn:hover { background: rgba(239, 233, 216, .12); border-color: var(--chalk); transform: translateY(-2px); }
+  .chalk-btn:active { transform: translateY(1px); }
+  .chalk-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+
+  .perf {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 3;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    color: var(--chalk-dim);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* ---------- word slip: taped notebook page ---------- */
+  .word-wrap {
+    position: relative;
+    margin-top: 0;
+    padding: 13px 22px 15px 42px;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(90deg, transparent 30px, rgba(200, 76, 60, .35) 30px 31px, transparent 31px),
+      repeating-linear-gradient(180deg, transparent 0 26px, rgba(55, 95, 128, .16) 26px 27px);
+    box-shadow: inset 0 2px 0 rgba(0, 0, 0, .18);
+  }
+  .word-wrap::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 100px;
+    height: 20px;
+    transform: translateX(-50%) rotate(-1.4deg);
+    background: rgba(224, 204, 156, .82);
+    border-left: 1px dashed rgba(44, 58, 52, .25);
+    border-right: 1px dashed rgba(44, 58, 52, .25);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, .2);
+  }
+  .word {
+    min-height: 1.2em;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: clamp(21px, 4.2cqw, 40px);
+    font-weight: 700;
+    letter-spacing: .12em;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--pencil);
+  }
+  .word span { transition: color .1s ease; }
+  .word span.done { color: #23597c; }
+  .word span.current {
+    color: #12201b;
+    background: linear-gradient(180deg, transparent 52%, rgba(242, 207, 94, .82) 52% 90%, transparent 90%);
+  }
+  .word span.todo { color: rgba(44, 58, 52, .34); }
+  .word.sentence { white-space: normal; max-width: 780px; margin: 0 auto; font-size: clamp(15px, 2.8cqw, 26px); letter-spacing: .05em; }
+  .word-hint {
+    margin-top: 6px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: clamp(8px, 1.05cqw, 10px);
+    font-weight: 700;
+    letter-spacing: .24em;
+    text-transform: uppercase;
+    color: #7d7867;
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: absolute;
+    inset: 13px;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-radius: 2px;
+    padding: clamp(12px, 3cqw, 26px);
+    background-color: var(--slate);
+    background-image:
+      radial-gradient(rgba(239, 233, 216, .07) 1px, transparent 1.4px),
+      radial-gradient(ellipse at 50% 35%, rgba(239, 233, 216, .08) 0%, transparent 62%),
+      linear-gradient(180deg, var(--slate-hi), var(--slate-lo));
+    background-size: 5px 5px, 100% 100%, 100% 100%;
+    box-shadow: inset 0 0 0 1px rgba(239, 233, 216, .18);
+  }
+  .frame[data-view="card"] .card-screen { display: flex; }
+  .frame[data-view="result"] .result-screen { display: flex; }
+
+  .card-screen::before {
+    content: "";
+    position: absolute;
+    inset: clamp(8px, 1.8cqw, 16px);
+    border: 2px dashed rgba(239, 233, 216, .28);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .chalk-seal {
+    position: absolute;
+    top: clamp(12px, 2.4cqw, 24px);
+    right: clamp(14px, 2.8cqw, 28px);
+    width: clamp(48px, 8.6cqw, 88px);
+    transform: rotate(4deg);
+  }
+  .card-tape {
+    position: absolute;
+    top: 11px;
+    left: clamp(18px, 4cqw, 40px);
+    width: clamp(56px, 10cqw, 102px);
+    height: clamp(14px, 2.4cqw, 22px);
+    background: rgba(224, 204, 156, .28);
+    border: 1px dashed rgba(239, 233, 216, .3);
+    transform: rotate(-3deg);
+  }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: clamp(8px, 1.15cqw, 11px);
+    font-weight: 700;
+    letter-spacing: .32em;
+    text-transform: uppercase;
+    color: var(--yellow);
+  }
+  .chalk-title {
+    margin: clamp(2px, .5cqw, 6px) 0 clamp(2px, .6cqw, 6px);
+    font-family: var(--serif);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .015em;
+  }
+  .chalk-title .pt-top {
+    display: block;
+    font-size: clamp(24px, 5.4cqw, 54px);
+    line-height: .9;
+    color: var(--chalk);
+    transform: rotate(-1deg);
+  }
+  .chalk-title .pt-bot {
+    display: block;
+    font-size: clamp(34px, 10cqw, 100px);
+    line-height: .86;
+    color: var(--yellow);
+    text-shadow: 3px 2px 0 rgba(239, 233, 216, .16);
+    text-decoration: underline;
+    text-decoration-style: wavy;
+    text-decoration-color: rgba(239, 233, 216, .45);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+    transform: rotate(.6deg);
+  }
+  .sub {
+    margin: clamp(2px, .6cqw, 6px) 0 0;
+    max-width: 46ch;
+    font-size: clamp(10px, 1.5cqw, 14px);
+    line-height: 1.5;
+    color: #c6cdc3;
+  }
+  .mode-row {
+    display: flex;
+    gap: clamp(8px, 1.4cqw, 14px);
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: clamp(4px, 1cqw, 10px);
+  }
+  .btn {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: clamp(10px, 1.55cqw, 14px);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    padding: clamp(7px, 1.15cqw, 11px) clamp(15px, 2.6cqw, 26px) clamp(6px, 1cqw, 9px);
+    border: 2px solid rgba(239, 233, 216, .7);
+    border-radius: 4px;
+    background: rgba(239, 233, 216, .05);
+    color: var(--chalk);
+    cursor: pointer;
+    transition: background .12s ease, border-color .12s ease, transform .12s ease;
+  }
+  .btn:hover { background: rgba(239, 233, 216, .14); border-color: var(--chalk); transform: translateY(-2px); }
+  .btn:active { transform: translateY(1px); }
+  .btn.alt { color: var(--red); border-color: rgba(232, 106, 87, .85); }
+  .btn.alt:hover { background: rgba(232, 106, 87, .14); border-color: var(--red); }
+  .btn.boss { color: var(--yellow); border-color: rgba(242, 207, 94, .85); }
+  .btn.boss:hover { background: rgba(242, 207, 94, .14); border-color: var(--yellow); }
+
+  .tiny {
+    margin: clamp(2px, .6cqw, 6px) 0 0;
+    font-family: var(--mono);
+    font-size: clamp(7px, 1cqw, 9px);
+    font-weight: 700;
+    letter-spacing: .07em;
+    color: var(--chalk-dim);
+    max-width: 82ch;
+  }
+  .best-line {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: clamp(7px, .95cqw, 9px);
+    font-weight: 700;
+    letter-spacing: .14em;
+    color: var(--chalk-dim);
+  }
+
+  /* ---------- result: clipboard ---------- */
+  .result-screen {
+    background-image:
+      radial-gradient(rgba(239, 233, 216, .07) 1px, transparent 1.4px),
+      linear-gradient(180deg, #1c2d27, #0d1613);
+    background-size: 5px 5px, 100% 100%;
+  }
+  .clipboard {
+    position: relative;
+    width: min(660px, 84%);
+    transform: rotate(-1.1deg);
+    padding: clamp(18px, 4cqw, 34px) clamp(16px, 3.2cqw, 30px) clamp(12px, 2.6cqw, 22px);
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(180deg, transparent 0 27px, rgba(55, 95, 128, .13) 27px 28px);
+    color: var(--pencil);
+    box-shadow: 0 14px 26px rgba(0, 0, 0, .42), inset 0 2px 0 rgba(255, 255, 255, .4);
+    text-align: center;
+  }
+  .clip {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    width: clamp(58px, 10cqw, 92px);
+    height: clamp(13px, 2.1cqw, 19px);
+    transform: translateX(-50%);
+    border-radius: 5px;
+    background: linear-gradient(180deg, #c9c6bd, #8e8b82);
+    border: 1.5px solid #5c5a54;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, .25);
+  }
+  .clip::after {
+    content: "";
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    top: 4px;
+    height: 5px;
+    border: 1.5px solid #6c6a63;
+    border-radius: 3px;
+  }
+  .result-screen .kicker { color: #23597c; }
+  .result-title {
+    margin: clamp(1px, .4cqw, 4px) 0;
+    font-family: var(--serif);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(28px, 6.6cqw, 60px);
+    line-height: .88;
+    color: var(--pencil);
+    letter-spacing: .02em;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: clamp(3px, .8cqw, 8px) clamp(12px, 2.6cqw, 28px);
+    margin: clamp(4px, 1cqw, 8px) 0;
+    padding: clamp(3px, .8cqw, 7px) clamp(4px, 1.4cqw, 12px);
+    border-top: 2px solid rgba(44, 58, 52, .55);
+    border-bottom: 2px solid rgba(44, 58, 52, .55);
+  }
+  .stat b {
+    display: block;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: clamp(17px, 3cqw, 27px);
+    line-height: 1;
+    color: var(--pencil);
+  }
+  .stat span {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--mono);
+    font-size: clamp(7px, .95cqw, 9px);
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #5a655e;
+  }
+  .badges { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6cqw, 14px); margin: 0 0 clamp(2px, .6cqw, 6px); }
+  .grade {
+    display: grid;
+    place-items: center;
+    width: clamp(34px, 5.2cqw, 52px);
+    height: clamp(34px, 5.2cqw, 52px);
+    border-radius: 50%;
+    border: 2.5px solid var(--red);
+    outline: 1px solid var(--red);
+    outline-offset: -5px;
+    color: var(--red);
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(17px, 2.8cqw, 26px);
+    transform: rotate(-8deg);
+  }
+  .best-tag {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 700;
+    font-size: clamp(10px, 1.4cqw, 13px);
+    color: var(--red);
+    transform: rotate(-2deg);
+    text-decoration: underline wavy rgba(232, 106, 87, .65);
+    text-underline-offset: 3px;
+  }
+  .result-actions { display: flex; gap: clamp(8px, 1.4cqw, 14px); flex-wrap: wrap; justify-content: center; margin-top: clamp(2px, .6cqw, 6px); }
+  .result-screen .btn { color: var(--pencil); border-color: var(--pencil); background: rgba(44, 58, 52, .06); }
+  .result-screen .btn:hover { background: rgba(44, 58, 52, .14); border-color: var(--pencil); }
+  .result-screen .btn:first-child { background: #23597c; border-color: #163e56; color: var(--paper); }
+  .result-screen .btn:first-child:hover { background: #1b4a68; }
+  .result-screen .tiny { color: #6d6a5d; }
+  .result-screen kbd {
+    font-family: var(--mono);
+    font-size: .92em;
+    border: 1px solid rgba(44, 58, 52, .45);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    padding: 1px 4px;
+    background: rgba(44, 58, 52, .06);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (max-width: 640px) {
+    body { padding: 14px 10px 30px; }
+    .chalk-seal { display: none; }
+    .stats { grid-template-columns: repeat(2, auto); }
+    .combo-flash { display: none; }
+    .word-wrap { padding: 10px 12px 12px 32px; }
+    .word-wrap::before { display: none; }
+    .hud { gap: 8px; inset: 8px 12px auto; }
+    .clipboard { width: 94%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="demo-bar">
+  <div class="demo-id">
+    <span class="stamp">Direction B</span>
+    <strong>Chalk Talk</strong>
+    <span class="demo-line">coach's chalkboard · tally marks, chalk dust &amp; a clipboard verdict</span>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Preview state">
+    <button class="tab" data-go="card" role="tab" aria-selected="true">Lobby</button>
+    <button class="tab" data-go="fight" role="tab" aria-selected="false">In the ring</button>
+    <button class="tab" data-go="result" role="tab" aria-selected="false">Verdict</button>
+  </div>
+</header>
+
+<main class="frame" data-view="card">
+
+  <div class="stage-wrap">
+    <svg class="ring-art" viewBox="0 0 960 460" role="img" aria-label="Two chalk-drawn stick fighters in a boxing ring on a slate board">
+      <defs>
+        <g id="stick-paths">
+          <path d="M0 -62 L-22 0 M0 -62 L26 0"/>
+          <path d="M0 -114 L0 -62"/>
+          <circle cx="0" cy="-144" r="21"/>
+          <path d="M0 -108 L-22 -68"/>
+          <path d="M0 -108 L42 -86 L104 -108"/>
+        </g>
+        <pattern id="chalkdots" width="16" height="13" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1" fill="#efe9d8" opacity=".12"/>
+          <circle cx="11" cy="9" r=".8" fill="#efe9d8" opacity=".09"/>
+        </pattern>
+      </defs>
+
+      <rect width="960" height="460" fill="#14211c"/>
+      <rect width="960" height="460" fill="url(#chalkdots)"/>
+      <ellipse cx="470" cy="210" rx="390" ry="170" fill="#efe9d8" opacity=".035"/>
+      <path d="M20 400 Q 300 380 520 408 T 950 395" fill="none" stroke="#efe9d8" stroke-width="1" opacity=".08"/>
+
+      <!-- chalk ring -->
+      <g fill="none" stroke="#efe9d8" stroke-linecap="round">
+        <g stroke-width="5" opacity=".86">
+          <line x1="70" y1="126" x2="70" y2="392"/>
+          <line x1="890" y1="126" x2="890" y2="392"/>
+          <path d="M70 180 Q480 200 890 180"/>
+          <path d="M70 226 Q480 244 890 226"/>
+          <path d="M70 272 Q480 288 890 272"/>
+          <line x1="0" y1="392" x2="960" y2="392"/>
+        </g>
+        <g stroke-width="1.5" opacity=".22">
+          <line x1="73" y1="129" x2="73" y2="389"/>
+          <line x1="893" y1="129" x2="893" y2="389"/>
+          <path d="M70 177 Q480 197 890 177"/>
+          <path d="M70 223 Q480 241 890 223"/>
+        </g>
+        <g stroke-width="1.4" opacity=".16" stroke-dasharray="6 9">
+          <line x1="480" y1="392" x2="-10" y2="460"/>
+          <line x1="480" y1="392" x2="180" y2="460"/>
+          <line x1="480" y1="392" x2="340" y2="460"/>
+          <line x1="480" y1="392" x2="480" y2="460"/>
+          <line x1="480" y1="392" x2="620" y2="460"/>
+          <line x1="480" y1="392" x2="780" y2="460"/>
+          <line x1="480" y1="392" x2="970" y2="460"/>
+          <ellipse cx="480" cy="406" rx="150" ry="22"/>
+          <line x1="0" y1="424" x2="960" y2="424"/>
+          <line x1="0" y1="446" x2="960" y2="446"/>
+        </g>
+      </g>
+
+      <!-- corner pads, scrawled in -->
+      <rect x="61" y="150" width="20" height="46" rx="2" fill="#f2cf5e" opacity=".85"/>
+      <rect x="881" y="150" width="20" height="46" rx="2" fill="#e86a57" opacity=".85"/>
+      <g stroke="#14211c" stroke-width="1.4" opacity=".45">
+        <line x1="63" y1="158" x2="79" y2="158"/><line x1="63" y1="166" x2="79" y2="166"/><line x1="63" y1="174" x2="79" y2="174"/>
+        <line x1="883" y1="158" x2="899" y2="158"/><line x1="883" y1="166" x2="899" y2="166"/><line x1="883" y1="174" x2="899" y2="174"/>
+      </g>
+
+      <!-- shadows -->
+      <ellipse cx="380" cy="397" rx="58" ry="10" fill="#000" opacity=".35"/>
+      <ellipse cx="592" cy="397" rx="58" ry="10" fill="#000" opacity=".35"/>
+
+      <!-- player: chalk yellow -->
+      <g transform="translate(380,392)">
+        <use href="#stick-paths" transform="translate(2,3)" fill="none" stroke="#efe9d8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity=".1"/>
+        <use href="#stick-paths" fill="none" stroke="#f2cf5e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="104" cy="-108" r="10" fill="#f2cf5e"/>
+      </g>
+
+      <!-- enemy: chalk red -->
+      <g transform="translate(600,392) scale(-1,1)">
+        <use href="#stick-paths" transform="translate(2,3)" fill="none" stroke="#efe9d8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity=".1"/>
+        <use href="#stick-paths" fill="none" stroke="#e86a57" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="104" cy="-108" r="10" fill="#e86a57"/>
+      </g>
+
+      <!-- chalk dust impact -->
+      <g transform="translate(492 236)">
+        <circle r="34" fill="#efe9d8" opacity=".07"/>
+        <g stroke="#efe9d8" stroke-width="2.4" stroke-linecap="round" opacity=".8">
+          <line x1="0" y1="-46" x2="0" y2="-30"/>
+          <line x1="26" y1="-37" x2="16" y2="-24"/>
+          <line x1="44" y1="-14" x2="29" y2="-7"/>
+          <line x1="46" y1="12" x2="30" y2="7"/>
+          <line x1="28" y1="35" x2="18" y2="23"/>
+          <line x1="-28" y1="35" x2="-18" y2="23"/>
+          <line x1="-44" y1="12" x2="-29" y2="7"/>
+          <line x1="-46" y1="-12" x2="-30" y2="-7"/>
+          <line x1="-26" y1="-36" x2="-16" y2="-24"/>
+        </g>
+        <circle cx="-14" cy="15" r="1.8" fill="#efe9d8" opacity=".55"/>
+        <circle cx="21" cy="26" r="1.5" fill="#efe9d8" opacity=".5"/>
+        <circle cx="30" cy="-22" r="1.4" fill="#efe9d8" opacity=".45"/>
+        <circle cx="-31" cy="-17" r="1.6" fill="#efe9d8" opacity=".45"/>
+      </g>
+      <g transform="translate(520 178) rotate(3)">
+        <text font-family="Courier New, monospace" font-weight="700" font-size="31" fill="#e86a57">-24</text>
+      </g>
+
+      <!-- chalk margin note -->
+      <text x="842" y="444" text-anchor="end" font-family="Georgia, serif" font-style="italic" font-size="14" fill="#efe9d8" opacity=".38" transform="rotate(-1.5 842 444)">keep your guard up</text>
+    </svg>
+
+    <div class="hud" aria-hidden="true">
+      <div class="side player">
+        <div class="label"><span class="name">YOU</span><span class="hpnum">86</span></div>
+        <div class="bar"><div class="fill" style="width:86%"></div></div>
+        <div class="pips"><span class="pip on"></span><span class="pip"></span></div>
+        <div class="super-wrap ready">
+          <div class="super-bar"><div class="super-fill"></div></div>
+          <span class="super-label">ENTER</span>
+        </div>
+      </div>
+      <div class="center-tag">
+        <div class="timer">47</div>
+        <div class="time-bar"><div class="time-fill"></div></div>
+        <div class="round-label">ROUND 2</div>
+      </div>
+      <div class="side enemy">
+        <div class="label"><span class="name">BRUISER</span><span class="hpnum">62</span></div>
+        <div class="bar"><div class="fill" style="width:62%"></div></div>
+        <div class="pips"><span class="pip on"></span><span class="pip"></span></div>
+      </div>
+    </div>
+
+    <div class="combo-wrap" aria-hidden="true">
+      <div class="combo">x7</div>
+      <div class="combo-sub">combo · 2.05× dmg</div>
+      <div class="combo-meter"><div class="combo-meter-fill"></div></div>
+    </div>
+    <div class="combo-flash" aria-hidden="true">GREAT!</div>
+
+    <div class="controls">
+      <button class="chalk-btn" id="home" title="Home" aria-label="Home">
+        <svg viewBox="0 0 24 24"><path d="M3 11.5 12 3l9 8.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg>
+      </button>
+      <button class="chalk-btn" id="mute" title="Toggle sound" aria-label="Toggle sound">
+        <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9.5c1.4 1.3 1.4 3.7 0 5"/><path d="M18.7 7c2.8 2.6 2.8 7.4 0 10"/></svg>
+      </button>
+      <button class="chalk-btn" id="pause" title="Pause (Esc)" aria-label="Pause">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+      </button>
+    </div>
+
+    <div class="perf" aria-hidden="true">58 WPM · 97%</div>
+  </div>
+
+  <div class="word-wrap">
+    <div class="word" id="demo-word" aria-live="polite"></div>
+    <div class="word-hint">type the word to attack</div>
+  </div>
+
+  <!-- ---------- LOBBY: chalkboard card ---------- -->
+  <section class="overlay card-screen" data-state="card">
+    <span class="card-tape" aria-hidden="true"></span>
+    <svg class="chalk-seal" viewBox="0 0 96 72" aria-hidden="true">
+      <rect x="6" y="7" width="84" height="56" rx="4" fill="none" stroke="#efe9d8" stroke-width="2.4" stroke-dasharray="9 6" opacity=".65" transform="rotate(-1 48 35)"/>
+      <text x="48" y="39" text-anchor="middle" font-family="Georgia, serif" font-weight="900" font-size="29" fill="#f2cf5e">TM</text>
+      <line x1="25" y1="48" x2="71" y2="48" stroke="#efe9d8" stroke-width="1.8" opacity=".55"/>
+      <text x="48" y="58" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="7.5" letter-spacing="1.5" fill="#efe9d8" opacity=".7">STICK SLUGGER</text>
+    </svg>
+    <div class="kicker">A typing fighter · fight night</div>
+    <h1 class="chalk-title">
+      <span class="pt-top">TYPE</span>
+      <span class="pt-bot">MASTER</span>
+    </h1>
+    <p class="sub">Type to fight. Finish the word to land a hit, build combos, and don't get knocked out.</p>
+    <div class="mode-row">
+      <button class="btn" data-go="fight">Classic</button>
+      <button class="btn alt" data-go="fight">Endless</button>
+      <button class="btn boss" data-go="fight">Boss</button>
+    </div>
+    <p class="tiny">classic is best of 3 · endless keeps your health between waves · boss hits different</p>
+    <p class="best-line">BEST · classic 0 · endless 0 · boss 0</p>
+  </section>
+
+  <!-- ---------- VERDICT: clipboard ---------- -->
+  <section class="overlay result-screen" data-state="result">
+    <div class="clipboard">
+      <span class="clip" aria-hidden="true"></span>
+      <div class="kicker">Match won</div>
+      <h1 class="result-title">YOU WIN</h1>
+      <div class="stats">
+        <div class="stat"><b>2 - 0</b><span>Rounds</span></div>
+        <div class="stat"><b>11</b><span>Best combo</span></div>
+        <div class="stat"><b>8</b><span>Words</span></div>
+        <div class="stat"><b>96%</b><span>Accuracy</span></div>
+      </div>
+      <div class="badges">
+        <span class="grade">A</span>
+        <span class="best-tag">NEW BEST!</span>
+      </div>
+      <div class="result-actions">
+        <button class="btn" data-go="fight">Rematch</button>
+        <button class="btn ghost" data-go="card">Change mode</button>
+      </div>
+      <p class="tiny">press <kbd>Enter</kbd> to go again</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  (() => {
+    const frame = document.querySelector('.frame');
+    const wordEl = document.getElementById('demo-word');
+    const hintEl = document.querySelector('.word-hint');
+
+    function renderWord(text, typed) {
+      wordEl.textContent = '';
+      for (let i = 0; i < text.length; i++) {
+        const s = document.createElement('span');
+        s.textContent = text[i] === ' ' ? '\u00a0' : text[i];
+        s.className = i < typed ? 'done' : i === typed ? 'current' : 'todo';
+        wordEl.appendChild(s);
+      }
+    }
+
+    function setView(view) {
+      frame.dataset.view = view;
+      if (view === 'card') renderWord('ready', 0);
+      else if (view === 'fight') renderWord('counterpunch', 6);
+      else renderWord('counterpunch', 12);
+      document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.go === view)));
+      hintEl.textContent = 'type the word to attack';
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-go]');
+      if (!btn) return;
+      setView(btn.dataset.go);
+    });
+
+    setView('card');
+  })();
+</script>
+</body>
+</html>

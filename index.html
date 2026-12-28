@@ -1,0 +1,3255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Type Master — Stick Slugger</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root{
+    --paper:#f2e7d3;
+    --paper-hi:#fbf4e4;
+    --paper-lo:#e3d3b6;
+    --ink:#171410;
+    --ink-2:#4c4335;
+    --ink-3:#7c6f5b;
+    --red:#c63d26;
+    --red-deep:#9c2b18;
+    --blue:#1f5d85;
+    --blue-deep:#154260;
+    --green:#3f7d58;
+    --disp:Impact, "Arial Black", "Haettenschweiler", "Franklin Gothic Heavy", sans-serif;
+    --mono:"Courier New", Courier, monospace;
+    --serif:Georgia, "Times New Roman", serif;
+  }
+
+  html, body{ min-height:100%; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:grid;
+    place-items:center;
+    padding:20px;
+    color:var(--ink);
+    font-family:var(--serif);
+    user-select:none;
+    overflow:auto;
+    background-color:#cdbb98;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(23,20,16,.035) 0 1px, transparent 1px 4px),
+      radial-gradient(circle at 18% -10%, #eadcc2 0%, transparent 55%),
+      radial-gradient(circle at 88% 110%, #bfa985 0%, transparent 60%);
+  }
+
+  #game{
+    position:relative;
+    container-type:inline-size;
+    width:min(960px, calc(100vw - 40px));
+    background:var(--paper);
+    border:3px solid var(--ink);
+    box-shadow:8px 8px 0 var(--red), 0 0 0 1px var(--ink);
+  }
+
+  /* ---------- stage ---------- */
+  #stage-wrap{
+    position:relative;
+    aspect-ratio:960 / 460;
+    overflow:hidden;
+    border-bottom:3px solid var(--ink);
+    background-color:#efe2c9;
+  }
+
+  #stage{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+  }
+
+  /* ---------- hud: tale of the tape ---------- */
+  #hud{
+    position:absolute;
+    inset:clamp(8px, 1.5cqw, 14px) clamp(12px, 2cqw, 20px) auto;
+    z-index:3;
+    display:flex;
+    align-items:flex-start;
+    gap:clamp(9px, 1.7cqw, 16px);
+    pointer-events:none;
+  }
+
+  .side{ flex:1; min-width:0; }
+
+  .side.enemy .label{ flex-direction:row-reverse; }
+
+  .label{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+    margin-bottom:clamp(3px, .55cqw, 5px);
+    font-family:var(--mono);
+    font-size:clamp(8px, 1.1cqw, 10px);
+    font-weight:700;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink);
+  }
+
+  .label .name{
+    background:var(--paper-hi);
+    padding:1px 5px;
+    border:1.5px solid var(--ink);
+    white-space:nowrap;
+  }
+
+  .side.player .label .name{ color:var(--blue-deep); }
+  .side.enemy .label .name{ color:var(--red-deep); }
+
+  .label .hpnum{
+    color:var(--ink-2);
+    letter-spacing:.04em;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .bar{
+    position:relative;
+    height:clamp(9px, 1.35cqw, 13px);
+    border:2px solid var(--ink);
+    border-radius:2px;
+    background:var(--paper-hi);
+    overflow:hidden;
+  }
+
+  #p-hp-second{ margin-bottom:5px; }
+
+  .side.enemy .bar{ transform:scaleX(-1); }
+
+  .fill{
+    height:100%;
+    width:100%;
+    transition:width .18s ease;
+  }
+
+  .side.player .fill{
+    background-color:var(--blue);
+    background-image:repeating-linear-gradient(90deg, rgba(23,20,16,.45) 0 1px, transparent 1px 12px);
+  }
+
+  .side.enemy .fill{
+    background-color:var(--red);
+    background-image:repeating-linear-gradient(90deg, rgba(23,20,16,.45) 0 1px, transparent 1px 12px);
+  }
+
+  .center-tag{
+    flex:0 0 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:clamp(3px, .5cqw, 5px);
+    min-width:clamp(62px, 8.6cqw, 84px);
+  }
+
+  #timer{
+    font-family:var(--disp);
+    font-size:clamp(19px, 2.9cqw, 28px);
+    line-height:1;
+    letter-spacing:.04em;
+    font-variant-numeric:tabular-nums;
+    color:var(--ink);
+    background:var(--paper-hi);
+    border:2px solid var(--ink);
+    padding:clamp(2px, .4cqw, 4px) clamp(8px, 1.35cqw, 13px) 1px;
+    transform:rotate(-1.5deg);
+    box-shadow:2px 2px 0 var(--ink);
+  }
+
+  #timer.low{
+    color:var(--red);
+    border-color:var(--red);
+    animation:timer-tick .5s steps(2) infinite;
+  }
+
+  @keyframes timer-tick{
+    50%{ opacity:.72; }
+  }
+
+  #time-bar{
+    width:clamp(60px, 8.8cqw, 86px);
+    height:4px;
+    border:1px solid var(--ink);
+    background:var(--paper-hi);
+    overflow:hidden;
+  }
+
+  #time-fill{
+    height:100%;
+    width:100%;
+    background:var(--red);
+  }
+
+  #round-label{
+    margin-top:1px;
+    font-family:var(--mono);
+    font-size:clamp(7px, .95cqw, 9px);
+    font-weight:700;
+    letter-spacing:.2em;
+    color:var(--ink-2);
+    white-space:nowrap;
+  }
+
+  /* ---------- pips & super ---------- */
+  .pips{
+    display:flex;
+    gap:clamp(4px, .6cqw, 5px);
+    margin-top:clamp(4px, .7cqw, 6px);
+  }
+
+  .side.enemy .pips{ justify-content:flex-end; }
+
+  .pip{
+    width:clamp(8px, 1.15cqw, 11px);
+    height:clamp(8px, 1.15cqw, 11px);
+    border:1.5px solid var(--ink);
+    background:var(--paper-hi);
+    transform:rotate(-3deg);
+  }
+
+  .pip:nth-child(2){ transform:rotate(2.5deg); }
+
+  .side.player .pip.on{ background:var(--blue); }
+  .side.enemy .pip.on{ background:var(--red); }
+
+  .super-wrap{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    margin-top:clamp(5px, .8cqw, 7px);
+  }
+
+  #super-bar{
+    flex:1;
+    height:clamp(4px, .65cqw, 6px);
+    border:1.5px solid var(--ink);
+    background:var(--paper-hi);
+    overflow:hidden;
+  }
+
+  #super-fill{
+    height:100%;
+    width:0%;
+    background:var(--ink);
+    transition:width .15s ease, background .2s ease;
+  }
+
+  #super-label{
+    font-family:var(--mono);
+    font-size:clamp(7px, .85cqw, 8px);
+    font-weight:700;
+    letter-spacing:.16em;
+    color:var(--ink-2);
+  }
+
+  .super-wrap.ready #super-fill{ background:var(--red); }
+  .super-wrap.ready #super-label{
+    color:var(--paper-hi);
+    background:var(--red);
+    padding:1px 4px;
+    border:1px solid var(--ink);
+    animation:timer-tick .55s steps(2) infinite;
+  }
+
+  /* ---------- combo ---------- */
+  #combo-wrap{
+    position:absolute;
+    left:clamp(12px, 1.9cqw, 18px);
+    bottom:clamp(10px, 1.5cqw, 14px);
+    z-index:4;
+    pointer-events:none;
+    transform-origin:left bottom;
+  }
+
+  #combo-wrap.hidden{ display:none; }
+
+  #combo{
+    display:inline-block;
+    font-family:var(--disp);
+    font-size:clamp(27px, 4.2cqw, 40px);
+    font-weight:400;
+    line-height:.9;
+    color:var(--red);
+    border:3px double currentColor;
+    padding:2px 12px 1px 9px;
+    transform:rotate(-4deg);
+    background:rgba(251,244,228,.55);
+  }
+
+  #combo.pop{ animation:combo-pop .25s ease; }
+
+  @keyframes combo-pop{
+    0%{ transform:scale(1.4) rotate(-8deg); }
+    60%{ transform:scale(.96) rotate(-3deg); }
+    100%{ transform:scale(1) rotate(-4deg); }
+  }
+
+  .combo-sub{
+    margin-top:clamp(4px, .7cqw, 6px);
+    font-family:var(--mono);
+    font-size:clamp(7px, .95cqw, 9px);
+    font-weight:700;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink-2);
+  }
+
+  #combo-meter{
+    width:clamp(98px, 13.8cqw, 132px);
+    height:5px;
+    margin-top:clamp(3px, .55cqw, 5px);
+    border:1.5px solid var(--ink);
+    background:var(--paper-hi);
+    overflow:hidden;
+  }
+
+  #combo-meter-fill{
+    height:100%;
+    width:0%;
+    background:var(--green);
+    transition:width .2s ease, background .2s ease;
+  }
+
+  #combo-flash{
+    position:absolute;
+    left:clamp(14px, 2.3cqw, 22px);
+    bottom:clamp(78px, 11cqw, 104px);
+    z-index:4;
+    pointer-events:none;
+    font-family:var(--disp);
+    font-size:clamp(15px, 2.1cqw, 22px);
+    letter-spacing:.05em;
+    color:var(--blue-deep);
+    background:var(--paper-hi);
+    border:2px solid var(--ink);
+    box-shadow:3px 3px 0 var(--blue);
+    padding:3px 11px 1px;
+    transform:rotate(-2deg);
+    opacity:0;
+    transform-origin:left bottom;
+  }
+
+  #combo-flash.show{ animation:combo-flash .95s cubic-bezier(.2,.8,.2,1) forwards; }
+
+  @keyframes combo-flash{
+    0%{ opacity:0; transform:translateY(10px) rotate(-5deg) scale(.86); }
+    14%{ opacity:1; transform:translateY(0) rotate(-1deg) scale(1.08); }
+    30%{ transform:translateY(0) rotate(-2deg) scale(1); }
+    72%{ opacity:1; }
+    100%{ opacity:0; transform:translateY(-14px) rotate(-2deg) scale(1); }
+  }
+
+  @keyframes combo-flash-simple{
+    0%, 70%{ opacity:1; }
+    100%{ opacity:0; }
+  }
+
+  /* ---------- ticket controls ---------- */
+  #mute, #pause, #home{
+    position:absolute;
+    bottom:clamp(10px, 1.6cqw, 16px);
+    width:clamp(32px, 4.2cqw, 40px);
+    height:clamp(32px, 4.2cqw, 40px);
+    display:grid;
+    place-items:center;
+    padding:0;
+    border:2px solid var(--ink);
+    border-radius:3px;
+    background:var(--paper-hi);
+    color:var(--ink);
+    box-shadow:3px 3px 0 var(--ink);
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+    z-index:4;
+  }
+
+  #mute{ right:clamp(16px, 2.2cqw, 20px); }
+  #pause{ right:clamp(58px, 7.5cqw, 70px); }
+  #home{ right:clamp(100px, 12.8cqw, 120px); }
+
+  #mute:hover, #pause:hover, #home:hover{
+    transform:translate(-2px, -2px);
+    box-shadow:5px 5px 0 var(--ink);
+  }
+
+  #mute:active, #pause:active, #home:active{
+    transform:translate(2px, 2px);
+    box-shadow:1px 1px 0 var(--ink);
+  }
+
+  #mute svg, #pause svg, #home svg{
+    width:58%;
+    height:58%;
+    display:block;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.9;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+
+  #mute .icon-alt, #pause .icon-alt{ display:none; }
+  #mute[data-muted="true"] .icon-main{ display:none; }
+  #mute[data-muted="true"] .icon-alt{ display:block; }
+  #pause[data-paused="true"] .icon-main{ display:none; }
+  #pause[data-paused="true"] .icon-alt{ display:block; }
+
+  #mute:focus-visible, #pause:focus-visible, #home:focus-visible{
+    outline:3px dashed var(--red);
+    outline-offset:3px;
+  }
+
+  /* ---------- word slip ---------- */
+  #word-wrap{
+    position:relative;
+    padding:clamp(10px, 1.6cqw, 15px) clamp(14px, 2.2cqw, 22px) clamp(11px, 1.7cqw, 17px);
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(23,20,16,.07) 1px, transparent 1.2px);
+    background-size:6px 6px;
+    transition:background-color .15s ease;
+  }
+
+  #word-wrap::before{
+    content:"";
+    position:absolute;
+    top:6px;
+    left:clamp(20px, 4cqw, 36px);
+    width:clamp(68px, 9.5cqw, 92px);
+    height:clamp(14px, 1.9cqw, 19px);
+    background:rgba(214,198,163,.82);
+    border-left:1px dashed rgba(23,20,16,.22);
+    border-right:1px dashed rgba(23,20,16,.22);
+    transform:rotate(-2.5deg);
+    box-shadow:0 1px 0 rgba(23,20,16,.12);
+  }
+
+  #word-wrap.miss{
+    background-color:#f7e2d6;
+    box-shadow:inset 0 0 0 3px var(--red);
+  }
+
+  #word{
+    min-height:1.2em;
+    text-align:center;
+    font-family:var(--mono);
+    font-size:clamp(21px, 4.2cqw, 40px);
+    font-weight:700;
+    letter-spacing:.14em;
+    line-height:1.2;
+    white-space:nowrap;
+    color:var(--ink);
+  }
+
+  #word span{ transition:color .1s ease; }
+
+  #word span.done{ color:var(--blue-deep); }
+
+  #word span.current{
+    color:var(--ink);
+    border-bottom:4px solid var(--red);
+    padding-bottom:1px;
+  }
+
+  #word span.todo{ color:rgba(23,20,16,.28); }
+
+  #word.sentence{
+    white-space:normal;
+    max-width:780px;
+    margin:0 auto;
+    min-height:2.8em;
+    font-size:clamp(15px, 2.8cqw, 26px);
+    line-height:1.5;
+    letter-spacing:.07em;
+  }
+
+  #word.miss{ animation:miss-shake .22s ease; }
+
+  @keyframes miss-shake{
+    0%, 100%{ transform:translateX(0); }
+    25%{ transform:translateX(-7px); }
+    50%{ transform:translateX(5px); }
+    75%{ transform:translateX(-3px); }
+  }
+
+  #word-hint{
+    margin-top:clamp(3px, .6cqw, 6px);
+    text-align:center;
+    font-family:var(--mono);
+    font-size:clamp(7px, 1.05cqw, 10px);
+    font-weight:700;
+    letter-spacing:.26em;
+    text-transform:uppercase;
+    color:var(--ink-3);
+  }
+
+  #word-wrap.red-letter{
+    background-color:#f8e4d7;
+  }
+
+  #word-wrap.red-letter::after{
+    content:"RED LETTER";
+    position:absolute;
+    top:clamp(4px, .8cqw, 8px);
+    right:clamp(12px, 2cqw, 18px);
+    font-family:var(--mono);
+    font-size:clamp(7px, 1cqw, 10px);
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--red);
+    border:2px solid var(--red);
+    padding:2px 6px;
+    background:rgba(251,244,228,.7);
+    transform:rotate(3deg);
+    pointer-events:none;
+  }
+
+  #word-wrap.red-letter #word span.done{ color:var(--red-deep); }
+  #word-wrap.red-letter #word span.current{
+    color:var(--red-deep);
+    border-bottom-color:var(--blue);
+  }
+  #word-wrap.red-letter #word span.todo{ color:rgba(156,43,24,.34); }
+
+  /* ---------- banner stamp ---------- */
+  #banner{
+    position:absolute;
+    top:46%;
+    left:50%;
+    z-index:5;
+    display:block;
+    transform:translate(-50%, -50%) rotate(-4deg);
+    font-family:var(--disp);
+    font-size:clamp(34px, 6.6cqw, 64px);
+    font-weight:400;
+    font-style:normal;
+    letter-spacing:.04em;
+    line-height:1;
+    color:var(--red);
+    border:5px double var(--red);
+    padding:clamp(3px, .6cqw, 6px) clamp(16px, 2.9cqw, 28px) 1px;
+    background:rgba(251,244,228,.72);
+    pointer-events:none;
+    opacity:0;
+    white-space:nowrap;
+  }
+
+  #banner.show{ animation:banner-swipe 1.6s cubic-bezier(.2,.8,.2,1) forwards; }
+
+  @keyframes banner-swipe{
+    0%{ opacity:0; transform:translate(-50%, -50%) rotate(-10deg) scale(1.4); }
+    14%{ opacity:1; transform:translate(-50%, -50%) rotate(-3deg) scale(.96); }
+    26%{ transform:translate(-50%, -50%) rotate(-4deg) scale(1); }
+    74%{ opacity:1; }
+    100%{ opacity:0; transform:translate(-50%, -50%) rotate(-4deg) scale(1.08); }
+  }
+
+  @keyframes banner-simple{
+    0%, 70%{ opacity:1; }
+    100%{ opacity:0; }
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:absolute;
+    inset:0;
+    z-index:10;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    justify-content:safe center;
+    text-align:center;
+    padding:clamp(12px, 3cqw, 26px);
+    gap:clamp(4px, 1.2cqw, 10px);
+    overflow-y:auto;
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(rgba(23,20,16,.11) 1px, transparent 1.25px),
+      linear-gradient(180deg, var(--paper-hi), var(--paper-lo));
+    background-size:7px 7px, 100% 100%;
+    box-shadow:inset 0 0 0 4px var(--paper), inset 0 0 0 6px var(--ink);
+  }
+
+  .overlay.hidden{ display:none; }
+
+  .is-hidden{ display:none !important; }
+
+  .poster-seal{
+    position:absolute;
+    top:clamp(12px, 1.9cqw, 18px);
+    right:clamp(14px, 2.2cqw, 20px);
+    width:clamp(40px, 7.6cqw, 78px);
+    height:auto;
+    transform:rotate(6deg);
+    pointer-events:none;
+  }
+
+  .poster-tape{
+    position:absolute;
+    top:clamp(8px, 1.2cqw, 12px);
+    left:clamp(16px, 2.6cqw, 24px);
+    width:clamp(54px, 10cqw, 100px);
+    height:clamp(14px, 2.4cqw, 22px);
+    background:rgba(214,198,163,.85);
+    transform:rotate(-4deg);
+    pointer-events:none;
+  }
+
+  .kicker{
+    font-family:var(--mono);
+    font-size:clamp(8px, 1.15cqw, 11px);
+    font-weight:700;
+    letter-spacing:.32em;
+    text-transform:uppercase;
+    color:var(--red-deep);
+  }
+
+  .title{
+    margin:clamp(2px, .5cqw, 6px) 0 clamp(2px, .6cqw, 6px);
+    font-family:var(--disp);
+    font-size:clamp(28px, 6.8cqw, 62px);
+    font-weight:400;
+    font-style:normal;
+    line-height:.86;
+    letter-spacing:.015em;
+    text-transform:uppercase;
+    color:var(--ink);
+    text-shadow:4px 4px 0 var(--red);
+  }
+
+  #start-screen .title{
+    font-size:clamp(34px, 10.2cqw, 100px);
+    line-height:.82;
+    text-shadow:none;
+  }
+
+  .title .title-top{
+    display:block;
+    font-size:.53em;
+    line-height:.82;
+    letter-spacing:.02em;
+    color:var(--ink);
+    text-shadow:none;
+    transform:translateX(2px);
+  }
+
+  .title .title-bot{
+    display:block;
+    font-size:1em;
+    line-height:.82;
+    letter-spacing:.005em;
+    color:var(--red);
+    text-shadow:5px 5px 0 var(--ink);
+    transform:translateX(2px);
+  }
+
+  .title.small{ font-size:clamp(28px, 6.6cqw, 60px); }
+
+  .sub{
+    margin:clamp(2px, .6cqw, 6px) 0 0;
+    max-width:46ch;
+    font-family:var(--serif);
+    font-size:clamp(10px, 1.5cqw, 14px);
+    line-height:1.5;
+    color:var(--ink-2);
+  }
+
+  .mode-row, .action-row{
+    display:flex;
+    gap:clamp(8px, 1.4cqw, 14px);
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  .mode-row{ margin-top:clamp(4px, 1cqw, 10px); }
+  .action-row{ margin-top:clamp(2px, .6cqw, 6px); }
+
+  .btn{
+    font-family:var(--disp);
+    font-size:clamp(11px, 1.7cqw, 16px);
+    letter-spacing:.07em;
+    text-transform:uppercase;
+    padding:clamp(7px, 1.15cqw, 11px) clamp(15px, 2.6cqw, 26px) clamp(6px, 1cqw, 9px);
+    border:2px solid var(--ink);
+    border-radius:3px;
+    background:var(--blue);
+    color:var(--paper-hi);
+    box-shadow:4px 4px 0 var(--ink);
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+
+  .btn:hover{
+    transform:translate(-2px, -2px);
+    box-shadow:6px 6px 0 var(--ink);
+  }
+
+  .btn:active{
+    transform:translate(2px, 2px);
+    box-shadow:2px 2px 0 var(--ink);
+  }
+
+  .btn:focus-visible{
+    outline:3px dashed var(--red);
+    outline-offset:3px;
+  }
+
+  .btn.alt{ background:var(--red); }
+  .btn.boss{ background:var(--ink); color:var(--paper-hi); }
+  .btn.ghost{ background:var(--paper-hi); color:var(--ink); }
+
+  .tiny{
+    margin:clamp(2px, .6cqw, 6px) 0 0;
+    font-family:var(--mono);
+    font-size:clamp(7px, 1cqw, 9px);
+    font-weight:700;
+    letter-spacing:.07em;
+    color:var(--ink-3);
+    max-width:82ch;
+  }
+
+  .best-line{
+    margin:0;
+    font-family:var(--mono);
+    font-size:clamp(7px, .95cqw, 9px);
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--ink-3);
+  }
+
+  .career-card{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(9px, 1.9cqw, 18px);
+    margin:clamp(1px, .4cqw, 4px) 0 0;
+    padding:clamp(4px, .85cqw, 8px) clamp(10px, 1.9cqw, 18px) clamp(3px, .7cqw, 6px);
+    border:2px solid var(--ink);
+    border-radius:3px;
+    background:rgba(251,244,228,.72);
+    box-shadow:3px 3px 0 var(--red);
+    transform:rotate(-.6deg);
+  }
+
+  .career-card:empty{ display:none; }
+
+  .career-head{
+    font-family:var(--disp);
+    font-size:clamp(10px, 1.45cqw, 14px);
+    line-height:1;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--paper-hi);
+    background:var(--ink);
+    padding:4px 8px 2px;
+    white-space:nowrap;
+    transform:rotate(-2deg);
+  }
+
+  .career-row{
+    display:flex;
+    align-items:flex-end;
+    gap:clamp(9px, 2.1cqw, 20px);
+  }
+
+  .career-stat{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    line-height:1;
+  }
+
+  .career-stat b{
+    font-family:var(--disp);
+    font-weight:400;
+    font-size:clamp(16px, 2.4cqw, 25px);
+    color:var(--ink);
+  }
+
+  .career-stat.wins b{ color:var(--blue-deep); }
+  .career-stat.wpm b{ color:var(--red); }
+
+  .career-stat em{
+    font-style:normal;
+    margin-top:3px;
+    font-family:var(--mono);
+    font-size:clamp(6px, .85cqw, 8px);
+    font-weight:700;
+    letter-spacing:.11em;
+    text-transform:uppercase;
+    color:var(--ink-2);
+    white-space:nowrap;
+  }
+
+  kbd{
+    padding:1px 4px;
+    border-radius:3px;
+    border:1px solid rgba(23,20,16,.45);
+    border-bottom-width:2px;
+    background:rgba(23,20,16,.06);
+    font-family:var(--mono);
+    font-size:.94em;
+  }
+
+  /* ---------- result ---------- */
+  .final-score{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    margin:0 0 clamp(1px, .4cqw, 4px);
+  }
+
+  .final-score span{
+    font-family:var(--mono);
+    font-size:clamp(7px, .95cqw, 9px);
+    font-weight:700;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--ink-2);
+  }
+
+  .final-score b{
+    font-family:var(--disp);
+    font-weight:400;
+    font-size:clamp(24px, 4.6cqw, 42px);
+    line-height:.9;
+    color:var(--red);
+    text-shadow:2px 2px 0 var(--ink);
+  }
+
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4, auto);
+    gap:clamp(4px, .9cqw, 9px) clamp(12px, 2.6cqw, 28px);
+    margin:clamp(4px, 1cqw, 8px) 0;
+    padding:clamp(4px, 1cqw, 8px) clamp(8px, 2cqw, 18px);
+    border-top:2px solid var(--ink);
+    border-bottom:2px solid var(--ink);
+    background:rgba(251,244,228,.5);
+  }
+
+  .stat b{
+    display:block;
+    font-family:var(--disp);
+    font-weight:400;
+    font-size:clamp(17px, 3cqw, 28px);
+    line-height:1;
+    color:var(--ink);
+  }
+
+  .stat span{
+    display:block;
+    margin-top:2px;
+    font-family:var(--mono);
+    font-size:clamp(7px, .95cqw, 9px);
+    font-weight:700;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink-2);
+  }
+
+  .badges{
+    display:flex;
+    align-items:center;
+    gap:clamp(8px, 1.6cqw, 14px);
+    margin:0 0 clamp(2px, .6cqw, 6px);
+  }
+
+  .grade{
+    display:grid;
+    place-items:center;
+    width:clamp(34px, 5.2cqw, 52px);
+    height:clamp(34px, 5.2cqw, 52px);
+    border-radius:50%;
+    border:3px double var(--ink-3);
+    color:var(--ink-3);
+    background:rgba(251,244,228,.65);
+    font-family:var(--disp);
+    font-size:clamp(17px, 2.8cqw, 26px);
+    font-weight:400;
+    font-style:normal;
+    transform:rotate(-8deg);
+  }
+
+  .grade.s{ color:var(--red); border-color:var(--red); }
+  .grade.a{ color:var(--blue-deep); border-color:var(--blue-deep); }
+  .grade.b{ color:var(--ink); border-color:var(--ink); }
+  .grade.c{ color:var(--ink-3); }
+
+  .best-tag{
+    font-family:var(--mono);
+    font-size:clamp(8px, 1.05cqw, 10px);
+    font-weight:700;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--red-deep);
+    border-bottom:2px solid var(--red);
+    padding-bottom:2px;
+    transform:rotate(-2deg);
+  }
+
+  .best-tag.new{
+    animation:combo-pop .3s ease;
+    color:var(--red);
+  }
+
+  .awards{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:clamp(4px, .8cqw, 8px);
+    margin:clamp(1px, .3cqw, 3px) 0 0;
+  }
+
+  .awards:empty{ display:none; }
+
+  .award{
+    font-family:var(--mono);
+    font-size:clamp(7px, 1cqw, 10px);
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    padding:2px 7px 1px;
+    border:2px solid var(--ink);
+    border-radius:2px;
+    background:rgba(251,244,228,.65);
+    color:var(--ink);
+    transform:rotate(-2deg);
+    box-shadow:2px 2px 0 var(--ink);
+    animation:award-in .28s ease backwards;
+  }
+
+  .award:nth-child(2n){ transform:rotate(1.8deg); }
+  .award:nth-child(2){ animation-delay:.07s; }
+  .award:nth-child(3){ animation-delay:.14s; }
+  .award.red{ color:var(--red); border-color:var(--red); }
+  .award.blue{ color:var(--blue-deep); border-color:var(--blue-deep); }
+  .award.ink{ color:var(--ink); }
+
+  @keyframes award-in{
+    from{ opacity:0; scale:1.35; }
+    to{ opacity:1; scale:1; }
+  }
+
+  /* ---------- corner cuts ---------- */
+  .cut-row{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:clamp(10px, 2.2cqw, 20px);
+    margin:clamp(4px, 1cqw, 10px) 0 clamp(2px, .6cqw, 6px);
+  }
+
+  .cut-ticket{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:clamp(3px, .55cqw, 5px);
+    width:clamp(128px, 24cqw, 230px);
+    padding:clamp(8px, 1.4cqw, 13px) clamp(10px, 1.8cqw, 16px) clamp(7px, 1.2cqw, 11px);
+    border:2px solid var(--ink);
+    border-radius:3px;
+    background:var(--paper-hi);
+    color:var(--ink);
+    box-shadow:4px 4px 0 var(--ink);
+    cursor:pointer;
+    transform:rotate(-1.2deg);
+    transition:transform .12s ease, box-shadow .12s ease;
+    font-family:inherit;
+  }
+
+  .cut-ticket:nth-child(2n){
+    transform:rotate(1.1deg);
+    box-shadow:4px 4px 0 var(--red);
+  }
+
+  .cut-ticket:hover{
+    transform:translate(-2px, -2px) rotate(-1.2deg);
+    box-shadow:6px 6px 0 var(--ink);
+  }
+
+  .cut-ticket:nth-child(2n):hover{
+    transform:translate(-2px, -2px) rotate(1.1deg);
+    box-shadow:6px 6px 0 var(--red);
+  }
+
+  .cut-ticket:active{ transform:translate(2px, 2px); box-shadow:1px 1px 0 var(--ink); }
+
+  .cut-ticket:focus-visible{ outline:3px dashed var(--red); outline-offset:3px; }
+
+  .cut-key{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:clamp(7px, .95cqw, 9px);
+    font-weight:700;
+    line-height:1;
+    padding:3px 6px 2px;
+    border:1.5px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper-hi);
+    transform:rotate(-2deg);
+  }
+
+  .cut-ticket b{
+    font-family:var(--disp);
+    font-weight:400;
+    font-size:clamp(15px, 2.3cqw, 24px);
+    line-height:1;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:var(--ink);
+  }
+
+  .cut-ticket.red{ border-color:var(--red); }
+  .cut-ticket.red b{ color:var(--red); }
+  .cut-ticket.blue b{ color:var(--blue-deep); }
+
+  .cut-desc{
+    font-family:var(--mono);
+    font-size:clamp(7px, 1cqw, 10px);
+    font-weight:700;
+    line-height:1.35;
+    letter-spacing:.03em;
+    color:var(--ink-2);
+  }
+
+  #corner-status{
+    margin:0;
+    font-family:var(--mono);
+    font-size:clamp(7px, .95cqw, 9px);
+    font-weight:700;
+    letter-spacing:.12em;
+    color:var(--blue-deep);
+  }
+
+  #corner-status:empty{ display:none; }
+
+  /* ---------- live performance ---------- */
+  #perf{
+    position:absolute;
+    left:50%;
+    bottom:clamp(12px, 1.9cqw, 18px);
+    transform:translateX(-50%);
+    z-index:3;
+    font-family:var(--mono);
+    font-size:clamp(7px, .95cqw, 9px);
+    font-weight:700;
+    letter-spacing:.16em;
+    color:var(--ink-2);
+    font-variant-numeric:tabular-nums;
+    pointer-events:none;
+    white-space:nowrap;
+  }
+
+  @media (max-width:640px){
+    body{ padding:14px 10px 30px; }
+    #game{ width:min(960px, calc(100vw - 20px)); box-shadow:5px 5px 0 var(--red), 0 0 0 1px var(--ink); }
+    .poster-seal, .poster-tape{ display:none; }
+    .overlay{ padding:10px; gap:3px; }
+    .title.small{ font-size:clamp(24px, 6.6cqw, 60px); }
+    .stats{ grid-template-columns:repeat(2, auto); gap:3px 10px; padding:4px 6px; }
+    #start-screen .tiny{ display:none; }
+    .career-card{ gap:8px; padding:3px 8px 2px; box-shadow:2px 2px 0 var(--red); }
+    .career-head{ font-size:9px; padding:3px 5px 1px; }
+    .career-stat b{ font-size:15px; }
+    .career-stat em{ font-size:6px; margin-top:2px; }
+    #word-wrap::before{ display:none; }
+    #word-wrap.red-letter::after{ display:none; }
+    #word-wrap{ padding-left:12px; padding-right:12px; }
+    #combo-flash{ display:none; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{ animation:none !important; transition:none !important; }
+    #banner.show{ animation:banner-simple 1.6s linear forwards !important; }
+    #combo-flash.show{ animation:combo-flash-simple .95s linear forwards !important; }
+    .best-tag.new{ animation:none !important; }
+    #timer.low, .super-wrap.ready #super-label{ animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="game">
+
+  <div id="stage-wrap">
+    <canvas id="stage" aria-label="Stick figure fighting arena"></canvas>
+
+    <div id="hud">
+      <div class="side player">
+        <div class="label"><span class="name">YOU</span><span class="hpnum" id="p-hp-text">100</span></div>
+        <div class="bar is-hidden" id="p-hp-second"><div class="fill" id="p-hp2"></div></div>
+        <div class="bar"><div class="fill" id="p-hp"></div></div>
+        <div class="pips" id="p-pips"></div>
+        <div class="super-wrap" id="super-wrap">
+          <div id="super-bar"><div id="super-fill"></div></div>
+          <span id="super-label">SUPER</span>
+        </div>
+      </div>
+      <div class="center-tag">
+        <div id="timer">60</div>
+        <div id="time-bar"><div id="time-fill"></div></div>
+        <div id="round-label">ROUND 1</div>
+      </div>
+      <div class="side enemy">
+        <div class="label"><span class="name" id="e-name">DUMMY</span><span class="hpnum" id="e-hp-text">100</span></div>
+        <div class="bar"><div class="fill" id="e-hp"></div></div>
+        <div class="pips" id="e-pips"></div>
+      </div>
+    </div>
+
+    <div id="combo-wrap" class="hidden">
+      <div id="combo">x1</div>
+      <div class="combo-sub" id="combo-sub">combo &middot; 1.00&times; dmg</div>
+      <div id="combo-meter"><div id="combo-meter-fill"></div></div>
+    </div>
+    <div id="combo-flash"></div>
+
+    <button id="home" class="ticket-btn" title="Home" aria-label="Home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 3l9 8.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg>
+    </button>
+    <button id="mute" class="ticket-btn" data-muted="false" title="Toggle sound" aria-label="Toggle sound">
+      <svg class="icon-main" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9.5c1.4 1.3 1.4 3.7 0 5"/><path d="M18.7 7c2.8 2.6 2.8 7.4 0 10"/></svg>
+      <svg class="icon-alt" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m16.5 9.5 5 5M21.5 9.5l-5 5"/></svg>
+    </button>
+    <button id="pause" class="ticket-btn" data-paused="false" title="Pause (Esc)" aria-label="Pause">
+      <svg class="icon-main" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+      <svg class="icon-alt" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+    </button>
+
+    <div id="banner"></div>
+    <div id="perf">0 WPM &middot; 100%</div>
+  </div>
+
+  <div id="word-wrap">
+    <div id="word"></div>
+    <div id="word-hint">type the word to attack</div>
+  </div>
+
+  <div id="start-screen" class="overlay">
+    <span class="poster-tape" aria-hidden="true"></span>
+    <svg class="poster-seal" viewBox="0 0 90 90" aria-hidden="true">
+      <circle cx="45" cy="45" r="41" fill="none" stroke="#c63d26" stroke-width="3"/>
+      <circle cx="45" cy="45" r="35" fill="none" stroke="#c63d26" stroke-width="1.5"/>
+      <text x="45" y="43" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="35" fill="#171410">TM</text>
+      <text x="45" y="62" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">STICK</text>
+      <text x="45" y="72" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">SLUGGER</text>
+    </svg>
+    <div class="kicker">A typing fighter &middot; fight night</div>
+    <h1 class="title"><span class="title-top">TYPE</span><span class="title-bot">MASTER</span></h1>
+    <p class="sub">
+      Type to fight. Finish the word to land a hit, build combos, and don't get knocked out.
+    </p>
+    <div class="mode-row">
+      <button class="btn" id="start-btn">Classic</button>
+      <button class="btn alt" id="start-endless-btn">Endless</button>
+      <button class="btn boss" id="start-boss-btn">Boss</button>
+    </div>
+    <p class="tiny">classic is best of 3 &middot; endless keeps your health between waves &middot; boss hits different</p>
+    <p class="best-line" id="best-line"></p>
+    <div class="career-card" id="career-line" aria-live="polite"></div>
+  </div>
+
+  <div id="gameover-screen" class="overlay hidden">
+    <svg class="poster-seal" viewBox="0 0 90 90" aria-hidden="true">
+      <circle cx="45" cy="45" r="41" fill="none" stroke="#c63d26" stroke-width="3"/>
+      <circle cx="45" cy="45" r="35" fill="none" stroke="#c63d26" stroke-width="1.5"/>
+      <text x="45" y="43" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="35" fill="#171410">TM</text>
+      <text x="45" y="62" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">STICK</text>
+      <text x="45" y="72" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">SLUGGER</text>
+    </svg>
+    <div class="kicker" id="go-kicker">Knocked out</div>
+    <h1 class="title small" id="go-title">GAME OVER</h1>
+    <div class="final-score is-hidden" id="go-score-line">
+      <span>Score</span>
+      <b id="go-score">0</b>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="go-round">1</b><span id="go-round-label">Rounds</span></div>
+      <div class="stat"><b id="go-combo">0</b><span id="go-combo-label">Best combo</span></div>
+      <div class="stat"><b id="go-words">0</b><span id="go-words-label">Words</span></div>
+      <div class="stat"><b id="go-acc">100%</b><span>Accuracy</span></div>
+    </div>
+    <div class="badges">
+      <span class="grade c" id="go-grade">C</span>
+      <span class="best-tag" id="go-best"></span>
+    </div>
+    <div class="awards" id="go-awards"></div>
+    <div class="action-row">
+      <button class="btn" id="retry-btn">Rematch</button>
+      <button class="btn ghost" id="go-home-btn">Change mode</button>
+    </div>
+    <p class="tiny">press <kbd>Enter</kbd> to go again</p>
+  </div>
+
+  <div id="corner-screen" class="overlay hidden">
+    <svg class="poster-seal" viewBox="0 0 90 90" aria-hidden="true">
+      <circle cx="45" cy="45" r="41" fill="none" stroke="#c63d26" stroke-width="3"/>
+      <circle cx="45" cy="45" r="35" fill="none" stroke="#c63d26" stroke-width="1.5"/>
+      <text x="45" y="43" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="35" fill="#171410">TM</text>
+      <text x="45" y="62" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">STICK</text>
+      <text x="45" y="72" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">SLUGGER</text>
+    </svg>
+    <div class="kicker" id="corner-kicker">Between rounds</div>
+    <h1 class="title small">PICK A CUT</h1>
+    <p class="sub">Your corner offers two cuts for the next bell. Take one, or throw in the towel.</p>
+    <div class="cut-row" id="corner-choices"></div>
+    <p id="corner-status"></p>
+    <div class="action-row">
+      <button class="btn ghost" id="corner-retire-btn">Throw in the towel</button>
+    </div>
+    <p class="tiny">press <kbd>1</kbd> or <kbd>2</kbd> to take a cut</p>
+  </div>
+
+  <div id="pause-screen" class="overlay hidden">
+    <svg class="poster-seal" viewBox="0 0 90 90" aria-hidden="true">
+      <circle cx="45" cy="45" r="41" fill="none" stroke="#c63d26" stroke-width="3"/>
+      <circle cx="45" cy="45" r="35" fill="none" stroke="#c63d26" stroke-width="1.5"/>
+      <text x="45" y="43" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="35" fill="#171410">TM</text>
+      <text x="45" y="62" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">STICK</text>
+      <text x="45" y="72" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#c63d26">SLUGGER</text>
+    </svg>
+    <div class="kicker">Take a breather</div>
+    <h1 class="title small">PAUSED</h1>
+    <div class="action-row">
+      <button class="btn" id="resume-btn">Resume</button>
+      <button class="btn ghost" id="pause-home-btn">Home</button>
+    </div>
+    <p class="tiny">press <kbd>Esc</kbd> to resume</p>
+  </div>
+
+</div>
+
+<script>
+
+(() => {
+  'use strict';
+
+  /* ============================================================
+     constants
+     ============================================================ */
+  const W = 960;
+  const H = 460;
+  const GROUND = 392;
+
+  // Fight Card palette: paper stock, black ink, two spot colours.
+  const INK = '#171410';
+  const PAPER = '#efe2c9';
+  const RED = '#c63d26';
+  const RED_DEEP = '#9c2b18';
+  const BLUE = '#1f5d85';
+  const BLUE_DEEP = '#154260';
+  const GREEN = '#3f7d58';
+  const ORANGE = '#d97a34';
+  const PLUM = '#6d4d8f';
+
+  const ROUND_TIME = 60000;  // ms per round
+  const DMG_PER_CHAR = 3;    // damage per correctly typed letter
+  const COMBO_STEP = 0.15;   // extra damage per combo point
+  const COMBO_CAP = 3;       // max damage multiplier
+  const BOSS_RESIST = 0.35;  // boss takes reduced damage
+  const WINDUP = 600;        // ms the enemy telegraphs its punch
+
+  const ENEMY_NAMES = ['DUMMY', 'BRUISER', 'BOXER', 'SLUGGER', 'TYRANT', 'CHAMPION'];
+
+  // Endless opponents cycle through these personalities.
+  const NEUTRAL_ARCH = { name: '', color: RED, hp: 1, atk: 1, dmg: 1, windup: 1, heal: 0 };
+  const ARCHETYPES = [
+    { name: 'SPRINTER', color: ORANGE, hp: 0.8, atk: 0.65, dmg: 0.7, windup: 0.85, heal: 0 },
+    { name: 'TANK',     color: RED,    hp: 1.5, atk: 1.35, dmg: 1.4, windup: 1.25, heal: 0 },
+    { name: 'FEINTER',  color: PLUM,   hp: 1.0, atk: 0.9,  dmg: 1.1, windup: 0.55, heal: 0 },
+    { name: 'HEALER',   color: GREEN,  hp: 1.0, atk: 1.1,  dmg: 0.9, windup: 1.0,  heal: 3 },
+  ];
+
+  const COMBO_TIERS = [
+    { at: 2,  text: 'NICE!',        color: GREEN },
+    { at: 4,  text: 'GREAT!',       color: BLUE },
+    { at: 6,  text: 'SAVAGE!',      color: RED },
+    { at: 9,  text: 'UNSTOPPABLE!', color: RED_DEEP },
+    { at: 12, text: 'GODLIKE!',     color: PLUM },
+    { at: 16, text: 'LEGENDARY!',   color: INK },
+  ];
+
+  // Between-round perks offered by the corner.
+  const CORNER_CUTS = [
+    { id: 'second-wind', name: 'SECOND WIND', desc: 'Patch up: +30 HP before the next bell.', cls: 'blue' },
+    { id: 'heavy-hands', name: 'HEAVY HANDS', desc: '+15% damage for the rest of the card.', cls: 'red' },
+    { id: 'slick-feet',  name: 'SLICK FEET',  desc: 'Enemy punches come 10% slower.', cls: 'ink' },
+    { id: 'iron-lungs',  name: 'IRON LUNGS',  desc: 'Super meter fills 20% faster.', cls: 'blue' },
+  ];
+
+  // Single words. Add as many as you like to this string.
+  const SINGLE_WORDS = (
+    'jab kick hook duck dash sway tuck zip bob hit wham bop weave tempo clash cross smash crush punch block dodge swing guard combo parry feint ' +
+    'clinch strike frenzy flurry stance rhythm torque impact momentum barrage counter overhead haymaker uppercut warrior bruiser brawler riposte kinetic southpaw pugilist champion colossus knockout footwork headgear knuckles slugfest ringside ' +
+    'lightning explosive supernova juggernaut adrenaline relentless blitzkrieg combustion roundhouse thunderclap unstoppable devastating heavyweight middleweight welterweight counterpunch shadowboxing championship counterattack featherweight overpowered ' +
+    'gladiator pugilistic undercard shadowbox whirlwind cyclone avalanche earthquake volcano eruption inferno firestorm hurricane typhoon tsunami wildfire shockwave sonicboom ballistic hypersonic supersonic concussion combination titleholder prizefight prizefighter cruiserweight bantamweight counterpuncher overpowering obliterate annihilate decimate pulverize demolish'
+  );
+
+  // Multi-word phrases. Spaces are typeable, so these work too.
+  const PHRASES = [
+    'body blow', 'jab cross', 'left hook', 'right hook', 'heavy hands',
+    'iron fist', 'glass jaw', 'second wind', 'final round', 'split decision',
+    'killer instinct', 'warrior spirit', 'southpaw stance', 'counter attack',
+    'shadow boxing', 'championship round', 'final bell', 'last round',
+  ];
+
+  const WORDS = [...SINGLE_WORDS.split(/\s+/), ...PHRASES];
+
+  // Full sentences for Boss mode (lowercase, letters and spaces only).
+  const SENTENCES = [
+    'float like a butterfly sting like a bee',
+    'every punch tells a story',
+    'keep your guard up and your eyes open',
+    'the champion rises when the bell rings',
+    'a calm mind throws the fastest hands',
+    'never back down from a bigger opponent',
+    'train hard fight easy',
+    'the last round is where legends are made',
+    'one more round one more chance',
+    'speed beats power and timing beats speed',
+    'protect yourself at all times',
+    'the ring remembers every warrior',
+    'your hands can only move as fast as your mind',
+    'breathe in breathe out then swing',
+  ];
+
+  /* ============================================================
+     canvas
+     ============================================================ */
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+
+  function fitCanvas() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  fitCanvas();
+  window.addEventListener('resize', fitCanvas);
+
+  /* ============================================================
+     dom refs
+     ============================================================ */
+  const wordEl = document.getElementById('word');
+  const wordHint = document.getElementById('word-hint');
+  const wordWrap = document.getElementById('word-wrap');
+  const comboWrap = document.getElementById('combo-wrap');
+  const comboEl = document.getElementById('combo');
+  const comboSub = document.getElementById('combo-sub');
+  const comboFlashEl = document.getElementById('combo-flash');
+  const comboMeterFill = document.getElementById('combo-meter-fill');
+  const bannerEl = document.getElementById('banner');
+  const roundEl = document.getElementById('round-label');
+  const timerEl = document.getElementById('timer');
+  const timeFill = document.getElementById('time-fill');
+  const enemyNameEl = document.getElementById('e-name');
+  const pHpEl = document.getElementById('p-hp');
+  const pHp2El = document.getElementById('p-hp2');
+  const eHpEl = document.getElementById('e-hp');
+  const pHpText = document.getElementById('p-hp-text');
+  const eHpText = document.getElementById('e-hp-text');
+  const startScreen = document.getElementById('start-screen');
+  const gameoverScreen = document.getElementById('gameover-screen');
+  const goKicker = document.getElementById('go-kicker');
+  const goTitle = document.getElementById('go-title');
+  const goRound = document.getElementById('go-round');
+  const goRoundLabel = document.getElementById('go-round-label');
+  const goCombo = document.getElementById('go-combo');
+  const goComboLabel = document.getElementById('go-combo-label');
+  const goWords = document.getElementById('go-words');
+  const goWordsLabel = document.getElementById('go-words-label');
+  const goAcc = document.getElementById('go-acc');
+  const goScoreLine = document.getElementById('go-score-line');
+  const goScore = document.getElementById('go-score');
+  const goGrade = document.getElementById('go-grade');
+  const goBest = document.getElementById('go-best');
+  const goAwards = document.getElementById('go-awards');
+  const bestLine = document.getElementById('best-line');
+  const careerLine = document.getElementById('career-line');
+  const perfEl = document.getElementById('perf');
+  const superWrap = document.getElementById('super-wrap');
+  const superFill = document.getElementById('super-fill');
+  const superLabel = document.getElementById('super-label');
+  const startBtn = document.getElementById('start-btn');
+  const startEndlessBtn = document.getElementById('start-endless-btn');
+  const startBossBtn = document.getElementById('start-boss-btn');
+  const retryBtn = document.getElementById('retry-btn');
+  const muteBtn = document.getElementById('mute');
+  const pauseBtn = document.getElementById('pause');
+  const pauseScreen = document.getElementById('pause-screen');
+  const resumeBtn = document.getElementById('resume-btn');
+  const homeBtn = document.getElementById('home');
+  const pauseHomeBtn = document.getElementById('pause-home-btn');
+  const goHomeBtn = document.getElementById('go-home-btn');
+  const pPips = document.getElementById('p-pips');
+  const ePips = document.getElementById('e-pips');
+  const cornerScreen = document.getElementById('corner-screen');
+  const cornerKicker = document.getElementById('corner-kicker');
+  const cornerChoices = document.getElementById('corner-choices');
+  const cornerStatus = document.getElementById('corner-status');
+  const cornerRetireBtn = document.getElementById('corner-retire-btn');
+
+  /* ============================================================
+     fighters
+     ============================================================ */
+  const player = {
+    x: 380, y: GROUND, facing: 1, color: BLUE, bobPhase: 0,
+    punch: 0, hurt: 0, pull: 0, ko: 0, koTarget: 0, cheer: 0, cheerTarget: 0, knock: 0, kick: 0,
+  };
+  const enemy = {
+    x: 580, y: GROUND, facing: -1, color: RED, bobPhase: Math.PI,
+    punch: 0, hurt: 0, pull: 0, ko: 0, koTarget: 0, cheer: 0, cheerTarget: 0, knock: 0, kick: 0,
+  };
+
+  /* ============================================================
+     game state
+     ============================================================ */
+  const G = {
+    running: false,
+    paused: false,
+    mode: 'classic',
+    playerWins: 0,
+    enemyWins: 0,
+    score: 0,
+    elapsed: 0,
+    playerHP: 100,
+    enemyHP: 100,
+    enemyMaxHP: 100,
+    round: 1,
+    combo: 0,
+    bestCombo: 0,
+    word: '',
+    lastWord: '',
+    typed: 0,
+    correctChars: 0,
+    mistakes: 0,
+    wordsDone: 0,
+    attackTimer: 0,
+    windup: 0,
+    shake: 0,
+    timeLeft: ROUND_TIME,
+    shownSec: -1,
+    freeze: 0,
+    flashA: 0,
+    flashColor: RED,
+    seq: 0,
+    arch: NEUTRAL_ARCH,
+    windupMax: WINDUP,
+    idle: 0,
+    meter: 0,
+    wordStart: 0,
+    perfAcc: 0,
+    redLetter: false,
+    lastRedLetter: false,
+    counters: 0,
+    fastWords: 0,
+    redHits: 0,
+    rage: false,
+    crowd: 0,
+    cutDmg: 1,
+    cutSlow: 0,
+    cutMeter: 1,
+  };
+
+  /* ============================================================
+     helpers
+     ============================================================ */
+  const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+
+  function comboMult() {
+    return Math.min(COMBO_CAP, 1 + G.combo * COMBO_STEP);
+  }
+
+  function damageScale() {
+    return G.mode === 'boss' ? BOSS_RESIST : 1;
+  }
+
+  function later(ms, fn) {
+    const seq = G.seq;
+    setTimeout(() => { if (seq === G.seq) fn(); }, ms);
+  }
+
+  function showCallout(text, color) {
+    comboFlashEl.textContent = text;
+    comboFlashEl.style.color = color;
+    comboFlashEl.style.textShadow = '3px 3px 0 ' + INK;
+    comboFlashEl.classList.remove('show');
+    void comboFlashEl.offsetWidth;
+    comboFlashEl.classList.add('show');
+
+    G.flashA = Math.max(G.flashA, 0.14);
+    G.flashColor = color;
+  }
+
+  function updatePerfUI() {
+    const minutes = G.elapsed / 60000;
+    const wpm = minutes > 0.05 ? Math.round((G.correctChars / 5) / minutes) : 0;
+    const total = G.correctChars + G.mistakes;
+    const acc = total ? Math.round((G.correctChars / total) * 100) : 100;
+    perfEl.textContent = wpm + ' WPM \u00b7 ' + acc + '%';
+  }
+
+  function updateSuperUI() {
+    superFill.style.width = Math.min(100, G.meter) + '%';
+    const ready = G.meter >= 100;
+    superWrap.classList.toggle('ready', ready);
+    superLabel.textContent = ready ? 'ENTER' : 'SUPER';
+  }
+
+  function bestKey(mode) {
+    return 'typemaster.best.' + mode;
+  }
+
+  function getBest(mode) {
+    try { return Number(localStorage.getItem(bestKey(mode))) || 0; } catch (err) { return 0; }
+  }
+
+  function updateBestLine() {
+    const c = getBest('classic');
+    const e = getBest('endless');
+    const b = getBest('boss');
+    bestLine.textContent = (c || e || b)
+      ? 'BEST \u00b7 classic ' + c + ' \u00b7 endless ' + e + ' \u00b7 boss ' + b
+      : '';
+  }
+
+  function careerKey() {
+    return 'typemaster.career';
+  }
+
+  function getCareer() {
+    try {
+      const raw = localStorage.getItem(careerKey());
+      const c = raw ? JSON.parse(raw) : null;
+      return {
+        runs: Number(c && c.runs) || 0,
+        wins: Number(c && c.wins) || 0,
+        words: Number(c && c.words) || 0,
+        bestWpm: Number(c && c.bestWpm) || 0,
+        bestCombo: Number(c && c.bestCombo) || 0,
+      };
+    } catch (err) {
+      return { runs: 0, wins: 0, words: 0, bestWpm: 0, bestCombo: 0 };
+    }
+  }
+
+  function recordCareer(result) {
+    const c = getCareer();
+    const minutes = G.elapsed / 60000;
+    const wpm = minutes > 0.05 ? Math.round((G.correctChars / 5) / minutes) : 0;
+    c.runs += 1;
+    if (result === 'win') c.wins += 1;
+    c.words += G.wordsDone;
+    c.bestWpm = Math.max(c.bestWpm, wpm);
+    c.bestCombo = Math.max(c.bestCombo, G.bestCombo);
+    try { localStorage.setItem(careerKey(), JSON.stringify(c)); } catch (err) { /* storage may be blocked */ }
+    updateCareerLine();
+  }
+
+  function updateCareerLine() {
+    const c = getCareer();
+    careerLine.textContent = '';
+    if (!c.runs || (!c.wins && !c.words && !c.bestWpm)) return;
+
+    const head = document.createElement('span');
+    head.className = 'career-head';
+    head.textContent = 'CAREER RECORD';
+
+    const row = document.createElement('div');
+    row.className = 'career-row';
+    const add = (value, label, cls) => {
+      const stat = document.createElement('span');
+      stat.className = 'career-stat' + (cls ? ' ' + cls : '');
+      const b = document.createElement('b');
+      b.textContent = value;
+      const em = document.createElement('em');
+      em.textContent = label;
+      stat.appendChild(b);
+      stat.appendChild(em);
+      row.appendChild(stat);
+    };
+
+    add(String(c.wins), 'Wins', 'wins');
+    add(String(c.words), 'Words typed', '');
+    add(c.bestWpm > 0 ? String(c.bestWpm) : '\u2014', 'Best WPM', 'wpm');
+
+    careerLine.appendChild(head);
+    careerLine.appendChild(row);
+  }
+
+  function gradeFor() {
+    const total = G.correctChars + G.mistakes;
+    const acc = total ? G.correctChars / total : 1;
+    let pts = 0;
+    if (G.bestCombo >= 20) pts += 3;
+    else if (G.bestCombo >= 10) pts += 2;
+    else if (G.bestCombo >= 5) pts += 1;
+    if (acc >= 0.98) pts += 2;
+    else if (acc >= 0.92) pts += 1;
+    if (G.score >= 1500) pts += 1;
+    if (pts >= 5) return 'S';
+    if (pts >= 4) return 'A';
+    if (pts >= 2) return 'B';
+    return 'C';
+  }
+
+  function buildAwards(result) {
+    const list = [];
+    if (G.mode === 'boss' && result === 'win') list.push({ label: 'TITAN DOWN', cls: 'ink' });
+    if (G.mode === 'endless' && G.round >= 5) list.push({ label: 'WAVE ' + G.round + ' SURVIVOR', cls: 'blue' });
+    if (G.mistakes === 0 && G.wordsDone >= 3) list.push({ label: 'FLAWLESS', cls: 'red' });
+    if (G.counters >= 3) list.push({ label: 'COUNTER ARTIST', cls: 'blue' });
+    if (G.bestCombo >= 10) list.push({ label: 'COMBO CLUB', cls: 'red' });
+    if (G.fastWords >= 5) list.push({ label: 'FAST HANDS', cls: 'ink' });
+    if (G.redHits >= 2) list.push({ label: 'RED LETTERS', cls: 'red' });
+    return list.slice(0, 3);
+  }
+
+  let pendingCorner = null;
+
+  function cornerSummary() {
+    const bits = [];
+    if (G.cutDmg > 1) bits.push('HEAVY HANDS ' + G.cutDmg.toFixed(2) + '\u00d7');
+    if (G.cutSlow > 0) bits.push('SLICK FEET \u2212' + Math.round(G.cutSlow * 100) + '%');
+    if (G.cutMeter > 1) bits.push('IRON LUNGS ' + G.cutMeter.toFixed(2) + '\u00d7');
+    return bits.length ? 'ON THE STOOL \u00b7 ' + bits.join(' \u00b7 ') : '';
+  }
+
+  function pickCornerCuts() {
+    const pool = CORNER_CUTS.filter(c => c.id !== 'second-wind' || G.mode === 'endless');
+    const fresh = pool.filter(c => {
+      if (c.id === 'heavy-hands') return G.cutDmg < 2;
+      if (c.id === 'slick-feet') return G.cutSlow < 0.35;
+      if (c.id === 'iron-lungs') return G.cutMeter < 2;
+      if (c.id === 'second-wind') return G.playerHP < 100;
+      return true;
+    });
+    const source = fresh.length >= 2 ? fresh : pool;
+    const copy = source.slice();
+    const picks = [];
+    while (picks.length < 2 && copy.length) {
+      picks.push(copy.splice((Math.random() * copy.length) | 0, 1)[0]);
+    }
+    return picks;
+  }
+
+  function applyCornerCut(cut) {
+    if (cut.id === 'second-wind') {
+      G.playerHP = Math.min(100, G.playerHP + 30);
+      updateHP();
+    } else if (cut.id === 'heavy-hands') {
+      G.cutDmg = Math.min(2, G.cutDmg * 1.15);
+    } else if (cut.id === 'slick-feet') {
+      G.cutSlow = Math.min(0.35, G.cutSlow + 0.1);
+    } else if (cut.id === 'iron-lungs') {
+      G.cutMeter = Math.min(2, G.cutMeter * 1.2);
+    }
+  }
+
+  function offerCorner(next) {
+    const picks = pickCornerCuts();
+    pendingCorner = next;
+    cornerKicker.textContent = G.mode === 'endless'
+      ? 'Between the bells \u00b7 wave ' + (G.round + 1)
+      : 'Between rounds \u00b7 round ' + (G.round + 1);
+    cornerChoices.textContent = '';
+    picks.forEach((cut, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cut-ticket ' + cut.cls;
+      const key = document.createElement('span');
+      key.className = 'cut-key';
+      key.textContent = String(i + 1);
+      const name = document.createElement('b');
+      name.textContent = cut.name;
+      const desc = document.createElement('span');
+      desc.className = 'cut-desc';
+      desc.textContent = cut.desc;
+      btn.appendChild(key);
+      btn.appendChild(name);
+      btn.appendChild(desc);
+      btn.addEventListener('click', () => chooseCorner(cut));
+      cornerChoices.appendChild(btn);
+    });
+    cornerStatus.textContent = cornerSummary();
+    cornerScreen.classList.remove('hidden');
+  }
+
+  function chooseCorner(cut) {
+    if (!pendingCorner) return;
+    const next = pendingCorner;
+    pendingCorner = null;
+    cornerScreen.classList.add('hidden');
+    applyCornerCut(cut);
+    sfx('hit');
+    next();
+  }
+
+  function retireCorner() {
+    if (!pendingCorner) return;
+    pendingCorner = null;
+    cornerScreen.classList.add('hidden');
+    matchOver('lose');
+  }
+
+  function updateHP() {
+    const hp = Math.max(0, G.playerHP);
+    pHpEl.style.width = Math.min(100, hp) + '%';
+    pHp2El.style.width = Math.max(0, Math.min(100, hp - 100)) + '%';
+    eHpEl.style.width = Math.max(0, (G.enemyHP / G.enemyMaxHP) * 100) + '%';
+    pHpText.textContent = Math.round(hp);
+    eHpText.textContent = Math.max(0, Math.round(G.enemyHP));
+  }
+
+  function formatClock(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function updateTimerUI() {
+    if (G.mode !== 'classic') {
+      const sec = Math.floor(G.elapsed / 1000);
+      if (sec !== G.shownSec) {
+        G.shownSec = sec;
+        timerEl.textContent = formatClock(sec);
+        timerEl.classList.remove('low');
+      }
+      return;
+    }
+
+    const sec = Math.ceil(G.timeLeft / 1000);
+    if (sec !== G.shownSec) {
+      G.shownSec = sec;
+      timerEl.textContent = sec;
+      timerEl.classList.toggle('low', sec <= 10);
+    }
+    timeFill.style.width = (G.timeLeft / ROUND_TIME) * 100 + '%';
+  }
+
+  function updateRoundLabel() {
+    if (G.mode === 'endless') {
+      roundEl.textContent = 'WAVE ' + G.round + ' \u00b7 ' + G.score + ' PTS';
+    } else if (G.mode === 'boss') {
+      roundEl.textContent = 'BOSS \u00b7 ' + G.score + ' PTS';
+    } else {
+      roundEl.textContent = 'ROUND ' + G.round;
+    }
+  }
+
+  function applyModeUI() {
+    const noClock = G.mode !== 'classic';
+    document.getElementById('time-bar').classList.toggle('is-hidden', noClock);
+    pPips.classList.toggle('is-hidden', noClock);
+    ePips.classList.toggle('is-hidden', noClock);
+    document.getElementById('p-hp-second').classList.toggle('is-hidden', G.mode !== 'boss');
+  }
+
+  function updatePips() {
+    renderPips(pPips, G.playerWins);
+    renderPips(ePips, G.enemyWins);
+  }
+
+  function renderPips(el, wins) {
+    el.textContent = '';
+    for (let i = 0; i < 2; i++) {
+      const d = document.createElement('span');
+      d.className = 'pip' + (i < wins ? ' on' : '');
+      el.appendChild(d);
+    }
+  }
+
+  function updateComboUI() {
+    if (G.combo >= 1) {
+      comboWrap.classList.remove('hidden');
+
+      const color = comboColor();
+      comboEl.textContent = 'x' + G.combo;
+      comboEl.style.color = color;
+      comboEl.style.textShadow = '3px 3px 0 ' + INK;
+      comboSub.textContent = 'combo \u00b7 ' + comboMult().toFixed(2) + '\u00d7 dmg';
+
+      comboEl.classList.remove('pop');
+      void comboEl.offsetWidth;
+      comboEl.classList.add('pop');
+
+      const next = COMBO_TIERS.find(t => t.at > G.combo);
+      const prev = COMBO_TIERS.slice().reverse().find(t => t.at <= G.combo);
+      const from = prev ? prev.at : 0;
+      const to = next ? next.at : from + 4;
+      const pct = Math.min(100, Math.max(0, ((G.combo - from) / (to - from)) * 100));
+      comboMeterFill.style.width = pct + '%';
+      comboMeterFill.style.background = color;
+    } else {
+      comboWrap.classList.add('hidden');
+    }
+  }
+
+  function banner(text) {
+    bannerEl.textContent = text;
+    bannerEl.classList.remove('show');
+    void bannerEl.offsetWidth;
+    bannerEl.classList.add('show');
+  }
+
+  function flashMiss() {
+    wordEl.classList.remove('miss');
+    void wordEl.offsetWidth;
+    wordEl.classList.add('miss');
+    wordWrap.classList.add('miss');
+    setTimeout(() => wordWrap.classList.remove('miss'), 280);
+  }
+
+  function comboFlash(tier) {
+    showCallout(tier.text, tier.color);
+    enemy.knock = 44;
+    player.punch = 1;
+    G.crowd = Math.max(G.crowd, 0.85);
+    spawnHit(player.x + 70, GROUND - 150, tier.color, 14);
+    spawnHit(528, GROUND - 152, tier.color, 12);
+  }
+
+  /* ============================================================
+     sound (tiny synth, no assets)
+     ============================================================ */
+  let audioCtx = null;
+  let muted = false;
+
+  function sfx(kind) {
+    if (muted) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      let freq = 440, dur = 0.06, type = 'square', vol = 0.05;
+
+      switch (kind) {
+        case 'tick': freq = 520 + Math.random() * 90; dur = 0.035; type = 'square';   vol = 0.022; break;
+        case 'tap':  freq = 260;                       dur = 0.09;  type = 'triangle'; vol = 0.055; break;
+        case 'hit':  freq = 165;                       dur = 0.14;  type = 'sawtooth'; vol = 0.08;  break;
+        case 'miss': freq = 115;                       dur = 0.18;  type = 'sawtooth'; vol = 0.07;  break;
+        case 'hurt': freq = 85;                        dur = 0.26;  type = 'sawtooth'; vol = 0.09;  break;
+        case 'ko':   freq = 95;                        dur = 0.5;   type = 'sawtooth'; vol = 0.1;   break;
+      }
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * 0.5), t + dur);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch (err) { /* audio is a nice-to-have */ }
+  }
+
+  /* ============================================================
+     effects
+     ============================================================ */
+  const parts = [];
+  const floaters = [];
+  const rings = [];
+  const hitQueue = []; // extra visual punches for combo flurries
+
+  function spawnHit(x, y, color, n) {
+    rings.push({ x, y, r: 8, maxR: 44 + n * 2, life: 1, color });
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 2 + Math.random() * 6;
+      parts.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 1.5,
+        life: 1,
+        color,
+        size: 2 + Math.random() * 3,
+      });
+    }
+  }
+
+  function addFloater(x, y, text, color, size) {
+    floaters.push({ x, y, text, color, size, life: 1 });
+  }
+
+  function queueFlurry() {
+    const n = Math.min(5, 1 + Math.floor(G.combo / 2));
+    for (let i = 0; i < n; i++) {
+      hitQueue.push({
+        t: 90 + i * 70,
+        x: 528 + (Math.random() * 36 - 18),
+        y: GROUND - 152 + (Math.random() * 36 - 18),
+      });
+    }
+  }
+
+  /* ============================================================
+     words & typing
+     ============================================================ */
+  function nextWord() {
+    G.wordStart = performance.now();
+    if (G.mode === 'boss') {
+      const pool = SENTENCES.filter(s => s !== G.lastWord);
+      const sentence = pool[(Math.random() * pool.length) | 0];
+      G.lastWord = sentence;
+      G.word = sentence;
+      G.typed = 0;
+      G.redLetter = false;
+      renderWord();
+      return;
+    }
+
+    const tier = Math.min(2, Math.floor((G.round - 1) / 2) + (G.combo >= 6 ? 1 : 0));
+    const ranges = [[3, 5], [5, 8], [8, 18]];
+    const [lo, hi] = ranges[tier];
+
+    let pool = WORDS.filter(w => w.length >= lo && w.length <= hi && w !== G.lastWord);
+    if (pool.length === 0) pool = WORDS.filter(w => w.length >= lo && w.length <= hi);
+    if (pool.length === 0) pool = WORDS;
+
+    const word = pool[(Math.random() * pool.length) | 0];
+    G.lastWord = word;
+    G.word = word;
+    G.typed = 0;
+    G.redLetter = !G.lastRedLetter && Math.random() < 0.12;
+    G.lastRedLetter = G.redLetter;
+    renderWord();
+  }
+
+  function renderWord() {
+    const isBoss = G.mode === 'boss';
+    wordEl.classList.toggle('sentence', isBoss);
+    wordWrap.classList.toggle('red-letter', !isBoss && G.redLetter);
+    wordHint.textContent = isBoss
+      ? 'type the sentence to attack'
+      : G.redLetter
+        ? 'red letter \u00b7 hit it for a bonus'
+        : 'type the word to attack';
+    wordEl.textContent = '';
+    for (let i = 0; i < G.word.length; i++) {
+      const span = document.createElement('span');
+      span.textContent = G.word[i] === ' ' ? (G.mode === 'boss' ? ' ' : '\u00a0') : G.word[i];
+      span.className = i < G.typed ? 'done' : i === G.typed ? 'current' : 'todo';
+      wordEl.appendChild(span);
+    }
+  }
+
+  function typeChar(ch) {
+    if (!G.running) return;
+
+    const expected = G.word[G.typed];
+    if (ch === expected) {
+      G.typed++;
+      G.correctChars++;
+      G.idle = 0;
+      player.punch = Math.max(player.punch, 0.55);
+      sfx('tick');
+
+      if (G.typed >= G.word.length) completeWord();
+      else renderWord();
+    } else {
+      mistake();
+    }
+  }
+
+  function completeWord() {
+    const len = G.word.length;
+    const mult = comboMult();
+
+    // finishing a word while the enemy winds up cancels the punch
+    const countered = G.windup > 0;
+    if (countered) {
+      G.windup = 0;
+      G.attackTimer = attackInterval();
+      enemy.knock = 30;
+      G.score += 50;
+      G.meter = Math.min(100, G.meter + 10 * G.cutMeter);
+      G.counters++;
+      sfx('hit');
+    }
+
+    const red = G.redLetter && G.mode !== 'boss';
+
+    // quick fingers hit harder
+    const fast = performance.now() - G.wordStart < len * 300;
+    const dmg = Math.round(
+      len * DMG_PER_CHAR * mult * damageScale() * (fast ? 1.25 : 1) * (countered ? 1.5 : 1) * (red ? 1.5 : 1) * G.cutDmg
+    );
+
+    G.combo++;
+    G.bestCombo = Math.max(G.bestCombo, G.combo);
+    G.wordsDone++;
+    G.meter = Math.min(100, G.meter + (red ? 18 : 12) * G.cutMeter);
+    if (G.wordsDone % 2 === 0) player.kick = 1;
+    else player.punch = 1;
+
+    damageEnemy(dmg, true);
+    if (fast) {
+      G.fastWords++;
+      addFloater(528, GROUND - 216, 'FAST!', BLUE, 20);
+    }
+    if (red) {
+      G.redHits++;
+      G.score += 40;
+      addFloater(496, GROUND - 252, 'RED LETTER!', RED_DEEP, 24);
+    }
+
+    updateComboUI();
+    updateSuperUI();
+
+    if (!G.running) return;
+
+    if (G.combo >= 2) queueFlurry();
+
+    const tier = COMBO_TIERS.find(t => t.at === G.combo);
+    if (tier) comboFlash(tier);
+    else if (countered) showCallout('COUNTER!', BLUE);
+    else if (red) showCallout('RED LETTER!', RED);
+
+    nextWord();
+  }
+
+  function mistake() {
+    const partial = Math.round(G.typed * DMG_PER_CHAR * damageScale());
+
+    G.mistakes++;
+    G.combo = 0;
+    G.idle = 0;
+    player.punch = 0.4;
+    G.shake = Math.max(G.shake, 5);
+    sfx('miss');
+    flashMiss();
+    updateComboUI();
+
+    // only the letters typed correctly so far still deal damage
+    if (partial > 0) damageEnemy(partial, false);
+
+    if (G.running) nextWord();
+  }
+
+  /* ============================================================
+     combat
+     ============================================================ */
+  function damageEnemy(dmg, big) {
+    G.enemyHP = Math.max(0, G.enemyHP - dmg);
+    enemy.hurt = 1;
+    G.score += dmg;
+    if (G.mode !== 'classic') updateRoundLabel();
+
+    const ix = 528;
+    const iy = GROUND - 152;
+    const hitColor = big ? RED : ORANGE;
+
+    spawnHit(ix, iy, hitColor, big ? 18 : 8);
+    addFloater(ix, iy - 28, '-' + dmg, big ? RED_DEEP : RED, big ? 30 : 22);
+    G.shake = Math.max(G.shake, big ? 9 : 5);
+    G.flashA = Math.max(G.flashA, big ? 0.16 : 0.08);
+    G.flashColor = big ? RED : ORANGE;
+    sfx(big ? 'hit' : 'tap');
+    updateHP();
+    G.crowd = Math.max(G.crowd, big ? 1 : 0.45);
+
+    if (G.enemyHP <= 0) {
+      winRound('ko');
+      return;
+    }
+
+    // the Titan gets mean at half health
+    if (G.mode === 'boss' && !G.rage && G.enemyHP <= G.enemyMaxHP * 0.5) {
+      G.rage = true;
+      G.windupMax = Math.round(WINDUP * 0.85);
+      if (G.windup > 0) G.windup = Math.min(G.windup, G.windupMax);
+      G.attackTimer = Math.min(G.attackTimer, 1300);
+      enemy.color = RED_DEEP;
+      enemyNameEl.textContent = 'THE TITAN \u00b7 RAGE';
+      G.shake = Math.max(G.shake, 12);
+      G.flashA = Math.max(G.flashA, 0.24);
+      G.flashColor = RED_DEEP;
+      banner('ENRAGED');
+      sfx('hurt');
+    }
+  }
+
+  function playerHit() {
+    let dmg = G.mode === 'boss' ? 11 : 6 + G.round * 2;
+    if (G.mode === 'endless') dmg = Math.round(dmg * G.arch.dmg);
+    G.playerHP = Math.max(0, G.playerHP - dmg);
+    player.hurt = 1;
+    player.knock = -36;
+    G.shake = Math.max(G.shake, 11);
+    G.flashA = Math.max(G.flashA, 0.2);
+    G.flashColor = RED;
+
+    addFloater(440, GROUND - 176, '-' + dmg, RED, 28);
+    spawnHit(438, GROUND - 150, RED, 12);
+    sfx('hurt');
+    updateHP();
+    G.crowd = Math.max(G.crowd, 0.35);
+
+    if (G.playerHP <= 0) loseRound('ko');
+  }
+
+  function attackInterval() {
+    const base = G.mode === 'boss' ? (G.rage ? 3300 : 4200) : Math.max(1800, 4600 - (G.round - 1) * 350);
+    return Math.round(base * G.arch.atk * (1 - G.cutSlow));
+  }
+
+  function enemyAttackStep(dt) {
+    if (G.windup > 0) {
+      G.windup -= dt;
+      if (G.windup <= 0) {
+        G.windup = 0;
+        enemy.punch = 1;
+        playerHit();
+      }
+    } else {
+      G.attackTimer -= dt;
+      if (G.attackTimer <= 0) {
+        G.windup = G.windupMax;
+        G.attackTimer = attackInterval();
+      }
+    }
+  }
+
+  function superAttack() {
+    if (!G.running || G.paused || G.freeze > 0 || G.meter < 100) return;
+
+    G.meter = 0;
+    G.windup = 0;
+    G.attackTimer = attackInterval() + 1500;
+    enemy.hurt = 1;
+    enemy.knock = 50;
+    player.punch = 1;
+    G.shake = Math.max(G.shake, 16);
+    G.flashA = 0.3;
+    G.flashColor = BLUE;
+    G.score += 150;
+    showCallout('SUPER!', BLUE);
+    sfx('hit');
+    G.crowd = 1;
+
+    const dmg = Math.round((G.enemyMaxHP * 0.18 + 15) * G.cutDmg);
+    damageEnemy(dmg, true);
+
+    if (G.running) {
+      for (let i = 0; i < 10; i++) {
+        hitQueue.push({
+          t: i * 55,
+          x: 528 + (Math.random() * 50 - 25),
+          y: GROUND - 152 + (Math.random() * 50 - 25),
+        });
+      }
+    }
+
+    updateSuperUI();
+  }
+
+  /* ============================================================
+     flow
+     ============================================================ */
+  function startGame(mode = 'classic') {
+    startScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    cornerScreen.classList.add('hidden');
+    pendingCorner = null;
+
+    G.mode = mode;
+    G.paused = false;
+    G.playerWins = 0;
+    G.enemyWins = 0;
+    G.score = 0;
+    G.elapsed = 0;
+    G.meter = 0;
+    G.perfAcc = 0;
+    G.combo = 0;
+    G.bestCombo = 0;
+    G.wordsDone = 0;
+    G.mistakes = 0;
+    G.correctChars = 0;
+    G.shake = 0;
+    G.flashA = 0;
+    G.lastWord = '';
+    G.lastRedLetter = false;
+    G.redLetter = false;
+    G.counters = 0;
+    G.fastWords = 0;
+    G.redHits = 0;
+    G.rage = false;
+    G.crowd = 0;
+    G.cutDmg = 1;
+    G.cutSlow = 0;
+    G.cutMeter = 1;
+
+    parts.length = 0;
+    floaters.length = 0;
+    rings.length = 0;
+    hitQueue.length = 0;
+
+    applyModeUI();
+    updateSuperUI();
+    updatePerfUI();
+
+    if (mode === 'endless') startEndlessWave(1);
+    else if (mode === 'boss') startBossFight();
+    else startRound(1);
+  }
+
+  function startRound(n) {
+    G.seq++;
+    G.round = n;
+    G.enemyMaxHP = 100;
+    G.enemyHP = 100;
+    G.playerHP = 100;
+    G.timeLeft = ROUND_TIME;
+    G.arch = NEUTRAL_ARCH;
+    G.windupMax = WINDUP;
+    G.idle = 0;
+    enemy.color = RED;
+    G.shownSec = -1;
+    G.freeze = 900;
+    G.attackTimer = 1200;
+    G.windup = 0;
+    G.running = true;
+    G.word = '';
+    G.typed = 0;
+
+    player.ko = 0;    player.koTarget = 0;
+    player.cheer = 0; player.cheerTarget = 0;
+    player.punch = 0; player.hurt = 0; player.knock = 0; player.kick = 0;
+    enemy.ko = 0;     enemy.koTarget = 0;
+    enemy.cheer = 0;  enemy.cheerTarget = 0;
+    enemy.punch = 0;  enemy.hurt = 0; enemy.pull = 0; enemy.knock = 0; enemy.scale = 1;
+
+    updateRoundLabel();
+    enemyNameEl.textContent = ENEMY_NAMES[Math.min(n - 1, ENEMY_NAMES.length - 1)];
+
+    updateHP();
+    updatePips();
+    updateTimerUI();
+    updateComboUI();
+    nextWord();
+    banner('ROUND ' + n);
+  }
+
+  function startEndlessWave(n) {
+    G.seq++;
+    G.round = n;
+    G.arch = ARCHETYPES[(n - 1) % ARCHETYPES.length];
+    G.windupMax = Math.round(WINDUP * G.arch.windup);
+    G.idle = 0;
+    G.enemyMaxHP = Math.round((100 + (n - 1) * 25) * G.arch.hp);
+    G.enemyHP = G.enemyMaxHP;
+    if (n === 1) G.playerHP = 100;
+    G.shownSec = -1;
+    G.freeze = 900;
+    G.attackTimer = 1200;
+    G.windup = 0;
+    G.running = true;
+    G.word = '';
+    G.typed = 0;
+
+    player.ko = 0;    player.koTarget = 0;
+    player.cheer = 0; player.cheerTarget = 0;
+    player.punch = 0; player.hurt = 0; player.knock = 0; player.kick = 0;
+    enemy.ko = 0;     enemy.koTarget = 0;
+    enemy.cheer = 0;  enemy.cheerTarget = 0;
+    enemy.punch = 0;  enemy.hurt = 0; enemy.pull = 0; enemy.knock = 0; enemy.scale = 1;
+
+    enemyNameEl.textContent = G.arch.name;
+    enemy.color = G.arch.color;
+
+    updateRoundLabel();
+    updateHP();
+    updateTimerUI();
+    updateComboUI();
+    nextWord();
+    banner('WAVE ' + n);
+  }
+
+  function startBossFight() {
+    G.seq++;
+    G.round = 1;
+    G.playerHP = 200;
+    G.enemyMaxHP = 400;
+    G.enemyHP = 400;
+    G.arch = NEUTRAL_ARCH;
+    G.windupMax = Math.round(WINDUP * 1.2);
+    G.idle = 0;
+    enemy.color = PLUM;
+    G.shownSec = -1;
+    G.freeze = 900;
+    G.attackTimer = 1500;
+    G.windup = 0;
+    G.running = true;
+    G.word = '';
+    G.typed = 0;
+
+    player.ko = 0;    player.koTarget = 0;
+    player.cheer = 0; player.cheerTarget = 0;
+    player.punch = 0; player.hurt = 0; player.knock = 0; player.kick = 0;
+    enemy.ko = 0;     enemy.koTarget = 0;
+    enemy.cheer = 0;  enemy.cheerTarget = 0;
+    enemy.punch = 0;  enemy.hurt = 0; enemy.pull = 0; enemy.knock = 0; enemy.scale = 1;
+    enemy.scale = 1.25;
+
+    enemyNameEl.textContent = 'THE TITAN';
+
+    updateRoundLabel();
+    updateHP();
+    updateTimerUI();
+    updateComboUI();
+    nextWord();
+    banner('BOSS FIGHT');
+  }
+
+  function stopFight() {
+    G.running = false;
+    G.windup = 0;
+    hitQueue.length = 0;
+  }
+
+  function winRound(reason) {
+    if (!G.running) return;
+    stopFight();
+
+    player.cheerTarget = 1;
+    G.crowd = 1;
+
+    if (G.mode === 'endless') {
+      enemy.koTarget = 1;
+      banner('K.O.');
+      sfx('ko');
+      G.score += 100 + G.round * 50;
+      updateRoundLabel();
+      later(1500, () => offerCorner(() => startEndlessWave(G.round + 1)));
+      return;
+    }
+
+    if (G.mode === 'boss') {
+      enemy.koTarget = 1;
+      banner('K.O.');
+      sfx('ko');
+      G.score += 500;
+      updateRoundLabel();
+      later(1700, () => matchOver('win'));
+      return;
+    }
+
+    if (reason === 'ko') {
+      enemy.koTarget = 1;
+      banner('K.O.');
+    } else {
+      banner('ROUND WON');
+    }
+    sfx('ko');
+
+    G.playerWins++;
+    updatePips();
+
+    if (G.playerWins >= 2) {
+      later(1700, () => matchOver('win'));
+    } else {
+      const cleared = G.round;
+      later(1700, () => offerCorner(() => startRound(cleared + 1)));
+    }
+  }
+
+  function loseRound(reason) {
+    if (!G.running) return;
+    stopFight();
+
+    if (G.mode !== 'classic') {
+      player.koTarget = 1;
+      enemy.cheerTarget = 1;
+      banner('K.O.');
+      sfx('ko');
+      later(1100, () => matchOver('lose'));
+      return;
+    }
+
+    player.koTarget = 1;
+    enemy.cheerTarget = 1;
+    if (reason === 'ko') banner('K.O.');
+    else banner("TIME'S UP");
+    sfx('ko');
+
+    G.enemyWins++;
+    updatePips();
+
+    if (G.enemyWins >= 2) {
+      later(1100, () => matchOver('lose'));
+    } else {
+      const r = G.round;
+      later(1400, () => startRound(r + 1));
+    }
+  }
+
+  function drawRound() {
+    if (!G.running) return;
+    stopFight();
+    banner('DRAW');
+    sfx('tap');
+
+    const r = G.round;
+    later(1700, () => startRound(r));
+  }
+
+  function timeUp() {
+    if (!G.running) return;
+    if (G.playerHP > G.enemyHP) winRound('time');
+    else if (G.playerHP < G.enemyHP) loseRound('time');
+    else drawRound();
+  }
+
+  function matchOver(result) {
+    G.seq++;
+    G.running = false;
+    G.paused = false;
+    G.windup = 0;
+    hitQueue.length = 0;
+    pauseScreen.classList.add('hidden');
+    cornerScreen.classList.add('hidden');
+    pendingCorner = null;
+
+    let wordsStat = G.wordsDone;
+
+    if (G.mode === 'boss') {
+      goKicker.textContent = result === 'win' ? 'Boss defeated' : 'Boss fight';
+      goTitle.textContent = result === 'win' ? 'VICTORY' : 'DEFEAT';
+      goRoundLabel.textContent = 'Sentences';
+      goComboLabel.textContent = 'Best combo';
+      goWordsLabel.textContent = 'Time';
+      goRound.textContent = G.wordsDone;
+      wordsStat = formatClock(Math.floor(G.elapsed / 1000));
+      goScoreLine.classList.remove('is-hidden');
+      goScore.textContent = G.score;
+    } else if (G.mode === 'endless') {
+      goKicker.textContent = 'Endless run';
+      goTitle.textContent = 'GAME OVER';
+      goRoundLabel.textContent = 'Waves';
+      goComboLabel.textContent = 'Best combo';
+      goWordsLabel.textContent = 'Words';
+      goRound.textContent = G.round;
+      goScoreLine.classList.remove('is-hidden');
+      goScore.textContent = G.score;
+    } else {
+      goKicker.textContent = result === 'win' ? 'Match won' : 'Match lost';
+      goTitle.textContent = result === 'win' ? 'YOU WIN' : 'YOU LOSE';
+      goRoundLabel.textContent = 'Rounds';
+      goComboLabel.textContent = 'Best combo';
+      goWordsLabel.textContent = 'Words';
+      goRound.textContent = G.playerWins + ' - ' + G.enemyWins;
+      goScoreLine.classList.add('is-hidden');
+    }
+
+    goCombo.textContent = G.bestCombo;
+    goWords.textContent = wordsStat;
+
+    const total = G.correctChars + G.mistakes;
+    goAcc.textContent = (total ? Math.round((G.correctChars / total) * 100) : 100) + '%';
+
+    const grade = gradeFor();
+    goGrade.textContent = grade;
+    goGrade.className = 'grade ' + grade.toLowerCase();
+
+    const prevBest = getBest(G.mode);
+    const isBest = G.score > prevBest;
+    if (isBest) {
+      try { localStorage.setItem(bestKey(G.mode), String(G.score)); } catch (err) { /* storage may be blocked */ }
+    }
+    goBest.textContent = isBest ? 'NEW BEST!' : 'BEST ' + Math.max(prevBest, G.score);
+    goBest.classList.toggle('new', isBest);
+    updateBestLine();
+    recordCareer(result);
+
+    const awards = buildAwards(result);
+    goAwards.textContent = '';
+    for (const award of awards) {
+      const mark = document.createElement('span');
+      mark.className = 'award ' + award.cls;
+      mark.textContent = award.label;
+      goAwards.appendChild(mark);
+    }
+
+    gameoverScreen.classList.remove('hidden');
+    updateComboUI();
+  }
+
+  function goHome() {
+    G.seq++;
+    G.running = false;
+    G.paused = false;
+    G.windup = 0;
+    hitQueue.length = 0;
+
+    pauseScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    cornerScreen.classList.add('hidden');
+    pendingCorner = null;
+    startScreen.classList.remove('hidden');
+
+    bannerEl.classList.remove('show');
+    bannerEl.textContent = '';
+    comboFlashEl.classList.remove('show');
+    pauseBtn.dataset.paused = 'false';
+
+    G.mode = 'classic';
+    G.combo = 0;
+    G.playerHP = 100;
+    G.enemyHP = 100;
+    G.enemyMaxHP = 100;
+    G.timeLeft = ROUND_TIME;
+    G.shownSec = -1;
+    G.elapsed = 0;
+    G.score = 0;
+    G.round = 1;
+    G.playerWins = 0;
+    G.enemyWins = 0;
+    G.wordsDone = 0;
+    G.bestCombo = 0;
+    G.correctChars = 0;
+    G.mistakes = 0;
+    G.perfAcc = 0;
+    G.typed = 0;
+    G.lastWord = '';
+    G.lastRedLetter = false;
+    G.redLetter = false;
+    G.counters = 0;
+    G.fastWords = 0;
+    G.redHits = 0;
+    G.rage = false;
+    G.crowd = 0;
+    G.cutDmg = 1;
+    G.cutSlow = 0;
+    G.cutMeter = 1;
+    G.shake = 0;
+    G.flashA = 0;
+    goAwards.textContent = '';
+
+    player.ko = 0; player.koTarget = 0;
+    player.cheer = 0; player.cheerTarget = 0;
+    player.hurt = 0; player.punch = 0; player.knock = 0; player.kick = 0;
+    enemy.ko = 0; enemy.koTarget = 0;
+    enemy.cheer = 0; enemy.cheerTarget = 0;
+    enemy.hurt = 0; enemy.punch = 0; enemy.pull = 0; enemy.knock = 0; enemy.scale = 1;
+
+    parts.length = 0;
+    floaters.length = 0;
+    rings.length = 0;
+
+    applyModeUI();
+    updatePips();
+    updateHP();
+    updateTimerUI();
+    updateComboUI();
+    updateRoundLabel();
+    G.word = 'ready';
+    enemyNameEl.textContent = 'DUMMY';
+    enemy.color = RED;
+    G.arch = NEUTRAL_ARCH;
+    G.windupMax = WINDUP;
+    G.meter = 0;
+    G.idle = 0;
+    updateSuperUI();
+    updatePerfUI();
+    updateBestLine();
+    updateCareerLine();
+    renderWord();
+  }
+
+  /* ============================================================
+     input
+     ============================================================ */
+  window.addEventListener('keydown', (e) => {
+    if (!cornerScreen.classList.contains('hidden')) {
+      if (e.key === '1' || e.key === '2') {
+        e.preventDefault();
+        const btn = cornerChoices.children[Number(e.key) - 1];
+        if (btn) btn.click();
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      if (!startScreen.classList.contains('hidden') || !gameoverScreen.classList.contains('hidden')) {
+        e.preventDefault();
+        startGame(G.mode);
+      } else if (G.running && !G.paused) {
+        e.preventDefault();
+        superAttack();
+      }
+      return;
+    }
+
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!G.running || G.paused) return;
+    if (e.key.length !== 1) return;
+
+    const ch = e.key.toLowerCase();
+
+    // Space is only typeable when the current phrase needs it.
+    if (ch === ' ') {
+      e.preventDefault();
+      if (e.repeat || G.freeze > 0 || G.word[G.typed] !== ' ') return;
+      typeChar(' ');
+      return;
+    }
+
+    if (!/[a-z]/.test(ch)) return;
+
+    e.preventDefault();
+    if (e.repeat || G.freeze > 0) return;
+    typeChar(ch);
+  });
+
+  startBtn.addEventListener('click', () => startGame('classic'));
+  startEndlessBtn.addEventListener('click', () => startGame('endless'));
+  startBossBtn.addEventListener('click', () => startGame('boss'));
+  retryBtn.addEventListener('click', () => startGame(G.mode));
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.dataset.muted = String(muted);
+  });
+
+  pauseBtn.addEventListener('click', togglePause);
+  resumeBtn.addEventListener('click', togglePause);
+  homeBtn.addEventListener('click', goHome);
+  pauseHomeBtn.addEventListener('click', goHome);
+  goHomeBtn.addEventListener('click', goHome);
+  cornerRetireBtn.addEventListener('click', retireCorner);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && G.running && !G.paused) togglePause();
+  });
+
+  function togglePause() {
+    if (!G.running) return;
+    G.paused = !G.paused;
+    pauseScreen.classList.toggle('hidden', !G.paused);
+    pauseBtn.dataset.paused = String(G.paused);
+  }
+
+  /* ============================================================
+     update
+     ============================================================ */
+  function update(dt) {
+    for (const f of [player, enemy]) {
+      f.punch = Math.max(0, f.punch - dt / 190);
+      f.kick = Math.max(0, f.kick - dt / 220);
+      f.hurt = Math.max(0, f.hurt - dt / 380);
+      f.ko += (f.koTarget - f.ko) * Math.min(1, dt / 180);
+      f.cheer += (f.cheerTarget - f.cheer) * Math.min(1, dt / 180);
+      f.knock += (0 - f.knock) * Math.min(1, dt / 200);
+    }
+    enemy.pull = G.windup > 0 ? 1 - G.windup / G.windupMax : 0;
+
+    if (G.freeze > 0) {
+      G.freeze -= dt;
+    } else if (G.running) {
+      G.elapsed += dt;
+
+      if (G.mode === 'classic') {
+        G.timeLeft = Math.max(0, G.timeLeft - dt);
+        updateTimerUI();
+
+        if (G.timeLeft <= 0) timeUp();
+        else enemyAttackStep(dt);
+      } else {
+        updateTimerUI();
+        enemyAttackStep(dt);
+      }
+
+      if (G.running) {
+        // combo cools off if you stop typing
+        G.idle += dt;
+        if (G.combo > 0 && G.idle > 5000) {
+          G.combo = 0;
+          G.idle = 0;
+          updateComboUI();
+        }
+
+        // healer archetype slowly regenerates
+        if (G.mode === 'endless' && G.arch.heal > 0) {
+          const before = Math.floor(G.enemyHP);
+          G.enemyHP = Math.min(G.enemyMaxHP, G.enemyHP + G.arch.heal * dt / 1000);
+          if (Math.floor(G.enemyHP) !== before) updateHP();
+        }
+
+        // live WPM and accuracy
+        G.perfAcc += dt;
+        if (G.perfAcc > 200) {
+          G.perfAcc = 0;
+          updatePerfUI();
+        }
+      }
+    }
+
+    G.shake = Math.max(0, G.shake - dt * 0.06);
+    G.flashA = Math.max(0, G.flashA - dt / 260);
+    G.crowd = Math.max(0, G.crowd - dt / 1100);
+
+    // combo flurry punches
+    for (let i = hitQueue.length - 1; i >= 0; i--) {
+      const h = hitQueue[i];
+      h.t -= dt;
+      if (h.t <= 0) {
+        spawnHit(h.x, h.y, RED, 7);
+        player.punch = Math.max(player.punch, 0.8);
+        hitQueue.splice(i, 1);
+      }
+    }
+
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      const k = dt / 16;
+      p.x += p.vx * k;
+      p.y += p.vy * k;
+      p.vy += 0.25 * k;
+      p.vx *= 0.97;
+      p.vy *= 0.97;
+      p.life -= dt / 620;
+      if (p.life <= 0) parts.splice(i, 1);
+    }
+
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.y -= dt * 0.05;
+      f.life -= dt / 950;
+      if (f.life <= 0) floaters.splice(i, 1);
+    }
+
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.r += (r.maxR - r.r) * 0.16;
+      r.life -= dt / 380;
+      if (r.life <= 0) rings.splice(i, 1);
+    }
+  }
+
+  /* ============================================================
+     drawing
+     ============================================================ */
+  let dotPattern = null;
+  let redDotPattern = null;
+
+  function getDotPattern() {
+    if (dotPattern) return dotPattern;
+    const tile = document.createElement('canvas');
+    tile.width = 8;
+    tile.height = 8;
+    const tg = tile.getContext('2d');
+    tg.fillStyle = 'rgba(23,20,16,.13)';
+    tg.beginPath();
+    tg.arc(1.6, 1.6, 1.05, 0, Math.PI * 2);
+    tg.fill();
+    tg.fillStyle = 'rgba(23,20,16,.06)';
+    tg.beginPath();
+    tg.arc(5.7, 5.7, .9, 0, Math.PI * 2);
+    tg.fill();
+    dotPattern = ctx.createPattern(tile, 'repeat');
+    return dotPattern;
+  }
+
+  function getRedDotPattern() {
+    if (redDotPattern) return redDotPattern;
+    const tile = document.createElement('canvas');
+    tile.width = 7;
+    tile.height = 7;
+    const tg = tile.getContext('2d');
+    tg.fillStyle = 'rgba(198,61,38,.55)';
+    tg.beginPath();
+    tg.arc(1.5, 1.5, 1.35, 0, Math.PI * 2);
+    tg.fill();
+    redDotPattern = ctx.createPattern(tile, 'repeat');
+    return redDotPattern;
+  }
+
+  let crowd = null;
+
+  function buildCrowd() {
+    crowd = [];
+    let seed = 20261226;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const spots = [INK, RED, BLUE, GREEN, ORANGE, PLUM];
+    const rows = [
+      { y: 106, r: 6.5, gap: 28, alpha: 0.30, hats: false, arms: false },
+      { y: 130, r: 8.5, gap: 38, alpha: 0.52, hats: true, arms: true },
+      { y: 161, r: 10.5, gap: 50, alpha: 0.80, hats: true, arms: true },
+    ];
+    for (let row = 0; row < rows.length; row++) {
+      const R = rows[row];
+      const offset = row % 2 ? R.gap * 0.5 : 0;
+      for (let x = -16 + offset; x < W + 20; x += R.gap + rnd() * 10) {
+        const inkChance = rnd();
+        const color = inkChance < 0.4 ? INK : spots[1 + ((rnd() * 5) | 0)];
+        const hatRoll = R.hats ? rnd() : 1;
+        crowd.push({
+          x: x + (rnd() - 0.5) * 8,
+          y: R.y + (rnd() - 0.5) * 5,
+          r: R.r * (0.85 + rnd() * 0.35),
+          row,
+          color,
+          alpha: R.alpha * (0.82 + rnd() * 0.36),
+          hat: hatRoll < 0.24 ? 1 : hatRoll < 0.42 ? 2 : 0,
+          hatColor: rnd() < 0.55 ? INK : (rnd() < 0.5 ? RED : BLUE),
+          hasArms: R.arms && rnd() < 0.34,
+          phase: rnd() * Math.PI * 2,
+          tilt: (rnd() - 0.5) * 0.14,
+        });
+      }
+    }
+  }
+
+  function drawCrowd(t) {
+    if (!crowd) buildCrowd();
+    const cheer = Math.min(1, G.crowd);
+    for (const p of crowd) {
+      const sway = Math.sin(t * 0.003 + p.phase) * (p.row === 2 ? 1.5 : 1);
+      const hop = cheer * (p.row === 2 ? 6 : 3.5) * Math.max(0, Math.sin(t * 0.02 + p.phase * 1.8));
+      const y = p.y - sway - hop;
+      const r = p.r;
+
+      ctx.save();
+      ctx.translate(p.x, y);
+      ctx.rotate(p.tilt);
+      ctx.globalAlpha = Math.min(1, p.alpha);
+      ctx.fillStyle = p.color;
+
+      // shoulders
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.5, r * 2.75);
+      ctx.quadraticCurveTo(-r * 1.45, r * 1.15, -r * 0.55, r * 1.12);
+      ctx.lineTo(r * 0.55, r * 1.12);
+      ctx.quadraticCurveTo(r * 1.45, r * 1.15, r * 1.5, r * 2.75);
+      ctx.closePath();
+      ctx.fill();
+
+      // head
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // printed hats
+      if (p.hat === 1) {
+        ctx.globalAlpha = Math.min(1, p.alpha + 0.1);
+        ctx.fillStyle = p.hatColor;
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.3, r * 0.78, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(-r * 1.12, -r * 0.34, r * 2.24, r * 0.3);
+      } else if (p.hat === 2) {
+        ctx.globalAlpha = Math.min(1, p.alpha + 0.1);
+        ctx.fillStyle = p.hatColor;
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.5, r * 0.95, r * 0.46, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(-r * 0.94, -r * 0.56, r * 1.88, r * 0.22);
+      }
+
+      // raised arms on hype
+      if (p.hasArms && cheer > 0.18) {
+        ctx.globalAlpha = Math.min(1, p.alpha + 0.12);
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = Math.max(1.8, r * 0.36);
+        ctx.lineCap = 'round';
+        for (const d of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(d * r * 0.98, r * 1.5);
+          ctx.quadraticCurveTo(d * r * 1.45, r * 0.55, d * r * 1.25, -r * 0.45 - cheer * r * 0.85);
+          ctx.stroke();
+        }
+      }
+
+      if (p.row === 2) {
+        ctx.globalAlpha = Math.min(0.55, p.alpha * 0.7);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBG(t) {
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+
+    // halftone stock
+    ctx.fillStyle = getDotPattern();
+    ctx.fillRect(0, 0, W, H);
+
+    // printed red sun behind the ring
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(480, 210, 168, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = getRedDotPattern();
+    ctx.globalAlpha = .55;
+    ctx.fillRect(300, 30, 360, 360);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    drawCrowd(t);
+
+    // ring posts and ropes
+    ctx.strokeStyle = INK;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(68, 126);
+    ctx.lineTo(68, GROUND);
+    ctx.moveTo(892, 126);
+    ctx.lineTo(892, GROUND);
+    ctx.stroke();
+
+    ctx.lineWidth = 5;
+    const ropes = [[180, 18], [226, 18], [272, 16]];
+    for (const [y, sag] of ropes) {
+      ctx.beginPath();
+      ctx.moveTo(68, y);
+      ctx.quadraticCurveTo(480, y + sag, 892, y);
+      ctx.stroke();
+    }
+
+    // corner pads
+    ctx.lineWidth = 2;
+    ctx.fillStyle = BLUE;
+    ctx.fillRect(58, 152, 23, 46);
+    ctx.strokeRect(58, 152, 23, 46);
+    ctx.fillStyle = RED;
+    ctx.fillRect(879, 152, 23, 46);
+    ctx.strokeRect(879, 152, 23, 46);
+
+    // floor
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND);
+    ctx.lineTo(W, GROUND);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(23,20,16,.15)';
+    ctx.lineWidth = 1.5;
+    for (let i = -7; i <= 7; i++) {
+      ctx.beginPath();
+      ctx.moveTo(480, GROUND);
+      ctx.lineTo(480 + i * 145, H);
+      ctx.stroke();
+    }
+    for (let i = 1; i <= 3; i++) {
+      const y = GROUND + i * 18;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function strokeFighter(punch, pull, cheer, kick, color, width, ghost) {
+    const hipY = -62;
+    const shoulderY = -114;
+    const headY = -144;
+
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // legs
+    ctx.beginPath();
+    ctx.moveTo(0, hipY);
+    ctx.lineTo(-22, 0);
+    ctx.moveTo(0, hipY);
+    if (kick > 0.05) ctx.lineTo(26 + kick * 72, -kick * 46);
+    else ctx.lineTo(26, 0);
+    ctx.stroke();
+
+    // torso
+    ctx.beginPath();
+    ctx.moveTo(0, shoulderY);
+    ctx.lineTo(0, hipY);
+    ctx.stroke();
+
+    // head
+    ctx.beginPath();
+    ctx.arc(0, headY, 21, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const cheering = cheer > 0.4;
+
+    // back arm
+    ctx.beginPath();
+    ctx.moveTo(0, shoulderY + 6);
+    if (cheering) ctx.lineTo(-28, shoulderY - 10 - 26 * cheer);
+    else ctx.lineTo(-24, shoulderY + 46);
+    ctx.stroke();
+
+    if (cheering) {
+      const fx = 28;
+      const fy = shoulderY - 10 - 26 * cheer;
+      ctx.beginPath();
+      ctx.moveTo(0, shoulderY + 6);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(fx, fy, 9, 0, Math.PI * 2);
+      ctx.fill();
+      if (!ghost) {
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    } else {
+      const elbowX = 16 + punch * 30 - pull * 10;
+      const elbowY = shoulderY + 36 - punch * 6;
+      const fistX = 30 + punch * 86 - pull * 20;
+      const fistY = shoulderY + 40 - punch * 16 - pull * 6;
+
+      if (punch > 0.45 && !ghost) {
+        ctx.save();
+        for (let i = 3; i >= 1; i--) {
+          const k = i / 3;
+          ctx.globalAlpha = (punch - 0.45) * 0.4 * (1 - k);
+          ctx.beginPath();
+          ctx.arc(fistX - k * 36, fistY + k * 8, 9 * (1 - k * 0.5), 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(0, shoulderY + 6);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.lineTo(fistX, fistY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(fistX, fistY, 9, 0, Math.PI * 2);
+      ctx.fill();
+      if (!ghost) {
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawStick(f, t) {
+    const bob = Math.sin(t * 0.004 + f.bobPhase) * 3;
+    const shake = f.hurt > 0 ? (Math.random() - 0.5) * 14 * f.hurt : 0;
+    const px = f.x + shake + (f.knock || 0);
+    const size = f.scale || 1;
+
+    // shadow
+    ctx.save();
+    ctx.fillStyle = 'rgba(23,20,16,.18)';
+    ctx.beginPath();
+    ctx.ellipse(px, GROUND + 3, 54 * size, 10 * size, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const punch = easeOutCubic(Math.max(0, f.punch));
+    const pull = f.pull || 0;
+    const cheer = f.cheer;
+    const kick = f.kick || 0;
+
+    ctx.save();
+    ctx.translate(px, GROUND);
+    if (f.ko > 0.005) ctx.rotate(-f.facing * f.ko * 1.35);
+    ctx.translate(0, bob);
+    ctx.scale(f.facing * size, size);
+    ctx.translate(punch * 16 - pull * 8 - kick * 8, 0);
+
+    const flash = f.hurt > 0.25 && Math.floor(performance.now() / 70) % 2 === 0;
+    const stroke = flash ? INK : f.color;
+
+    // misregistered ink ghost pass
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.translate(3.5, 4);
+    strokeFighter(punch, pull, cheer, kick, INK, 11, true);
+    ctx.restore();
+
+    strokeFighter(punch, pull, cheer, kick, stroke, 8, false);
+    ctx.restore();
+  }
+
+  function drawEffects() {
+    for (const r of rings) {
+      ctx.globalAlpha = Math.max(0, r.life) * 0.8;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    for (const p of parts) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(0.5, p.size * p.life), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center';
+
+    for (const f of floaters) {
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.font = '900 ' + f.size + 'px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = INK;
+      ctx.fillText(f.text, f.x + 2.5, f.y + 2.5);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  function comboColor() {
+    if (G.combo >= 16) return INK;
+    if (G.combo >= 12) return PLUM;
+    if (G.combo >= 9) return RED_DEEP;
+    if (G.combo >= 6) return RED;
+    if (G.combo >= 4) return BLUE;
+    return GREEN;
+  }
+
+  function drawAura(t) {
+    if (G.combo < 1) return;
+    const k = Math.min(1, G.combo / 12);
+    const color = comboColor();
+    const pulse = 0.5 + Math.sin(t * 0.008) * 0.5;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+
+    // stamped dashed ring on the floor
+    ctx.globalAlpha = 0.35 + 0.4 * k;
+    ctx.lineWidth = 2 + k * 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(player.x, GROUND, 58 + pulse * 10, 13 + pulse * 3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // ink flecks rising
+    for (let i = 0; i < 9; i++) {
+      const ph = (t * 0.00045 + i * 0.31) % 1;
+      const x = player.x + Math.sin(t * 0.002 + i * 1.7) * (26 + i * 6);
+      const y = GROUND - 30 - ph * (120 + k * 60);
+      ctx.globalAlpha = (1 - ph) * 0.55 * k;
+      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+    }
+
+    ctx.restore();
+  }
+
+  function render(t) {
+    ctx.clearRect(0, 0, W, H);
+    drawBG(t);
+
+    ctx.save();
+    if (G.shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake * 0.6);
+    }
+
+    drawStick(enemy, t);
+    drawAura(t);
+    drawStick(player, t);
+
+    if (G.windup > 0) {
+      const k = 1 - G.windup / G.windupMax;
+      ctx.save();
+      ctx.globalAlpha = 0.72 + Math.sin(performance.now() / 90) * 0.22;
+      ctx.font = '900 42px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = INK;
+      ctx.fillText('!', enemy.x + 2.5, GROUND - 206 - k * 12 + 2.5);
+      ctx.fillStyle = RED;
+      ctx.fillText('!', enemy.x, GROUND - 206 - k * 12);
+      ctx.restore();
+    }
+
+    drawEffects();
+    ctx.restore();
+
+    if (G.flashA > 0) {
+      ctx.globalAlpha = G.flashA;
+      ctx.fillStyle = G.flashColor;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ============================================================
+     main loop
+     ============================================================ */
+  let last = performance.now();
+  let animT = 0;
+
+  function loop(now) {
+    const dt = Math.min(40, now - last);
+    last = now;
+    if (!G.paused) {
+      animT += dt;
+      update(dt);
+    }
+    render(animT);
+    requestAnimationFrame(loop);
+  }
+
+  /* ============================================================
+     init
+     ============================================================ */
+  G.word = 'ready';
+  renderWord();
+  updatePips();
+  updateHP();
+  updateTimerUI();
+  updateComboUI();
+  updateBestLine();
+  updateCareerLine();
+  updatePerfUI();
+  updateSuperUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

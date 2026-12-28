@@ -1,0 +1,11 @@
+# Local agent/config files
+.agents/
+.commandcode/
+.understands/
+AGENTS.md
+.vercel/
+_deploy/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
